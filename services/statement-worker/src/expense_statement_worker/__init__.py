@@ -1,0 +1,1 @@
+"""Statement processing worker service."""
