@@ -3,9 +3,11 @@
 import uvicorn
 from fastapi import FastAPI
 
-from .uploads import router as uploads_router
+from .auth.router import router as auth_router
+from .uploads.router import router as uploads_router
 
 app = FastAPI(title="Expense Processor API")
+app.include_router(auth_router)
 app.include_router(uploads_router)
 
 
