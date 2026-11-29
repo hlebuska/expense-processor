@@ -9,10 +9,10 @@ services:
       - "127.0.0.1:8333:8333"
     volumes:
       - seaweedfs_data:/data
-  upload-api:
+  api:
     build:
       context: .
-      dockerfile: services/upload-api/Dockerfile
+      dockerfile: services/api/Dockerfile
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-expense_processor}
       POSTGRES_USER: ${POSTGRES_USER:-expense_processor}
@@ -24,7 +24,7 @@ services:
       SEAWEEDFS_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY:-expense_processor}
       SEAWEEDFS_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY:-expense_processor_local}
     ports:
-      - "8001:8001"
+      - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy

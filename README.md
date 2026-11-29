@@ -1,37 +1,31 @@
 # Expense Processor
 
-Python application monorepo for the bank statement pipeline. Services are independent workspace members; shared database models and event contracts live in packages.
+Python application monorepo for the bank statement pipeline. One API handles HTTP requests; background workers process statements. Shared database models and event contracts live in packages.
 
 ## Local setup
 
-Install `uv`, then sync all workspace members into the shared virtual environment:
+Install `uv`, then sync the workspace and start storage and PostgreSQL:
 
 ```sh
 test -f .env || cp .env.example .env
 uv sync --all-packages
-docker compose up -d
+docker compose up -d postgres seaweedfs
 ```
 
-Run the existing API:
-
-```sh
-uv run --package expense-processor-api expense-api
-```
-
-The PDF upload API is available at `http://localhost:8001`. It stores uploaded PDFs in SeaweedFS and records each upload as `queued` in PostgreSQL. The parser worker and queue consumption are not implemented yet.
-
-Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
-
-Apply database migrations before starting the upload API:
+Apply the database migration, then start the API:
 
 ```sh
 uv run --package expense-processor-db alembic -c packages/database/alembic.ini upgrade head
-docker compose up -d --build
+docker compose up -d --build api
 ```
 
-The upload API runs separately from the existing API. Its `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
+The API is available at `http://localhost:8000`. It stores uploaded PDFs in SeaweedFS and records each upload as `queued` in PostgreSQL. The parser worker and queue consumption are not implemented yet.
 
-Upload a PDF with `curl -F "file=@statement.pdf" http://localhost:8001/uploads`. The response contains an `upload_id` and `queued` status. Check it at `/uploads/{upload_id}`.
+Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
+
+The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
+
+Upload a PDF with `curl -F "file=@statement.pdf" http://localhost:8000/uploads`. The response contains an `upload_id` and `queued` status. Check it at `/uploads/{upload_id}`.
 
 ## PDF parser
 

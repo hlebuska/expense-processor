@@ -1,4 +1,4 @@
-"""HTTP API for durable statement uploads."""
+"""Statement upload endpoints."""
 
 from __future__ import annotations
 
@@ -9,9 +9,8 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import boto3
-import uvicorn
 from expense_processor_db.models import StatementUpload
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import Session
 
@@ -32,15 +31,10 @@ DATABASE_URL = URL.create(
     database=os.getenv("POSTGRES_DB", "expense_processor"),
 )
 engine = create_engine(DATABASE_URL)
-app = FastAPI(title="Expense Processor Upload API")
+router = APIRouter()
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-@app.post("/uploads", status_code=202)
+@router.post("/uploads", status_code=202)
 def upload_statement(file: UploadFile = File(...)) -> dict[str, str]:
     if Path(file.filename or "").suffix.lower() != ".pdf":
         raise HTTPException(status_code=400, detail="Upload a PDF file.")
@@ -82,14 +76,10 @@ def upload_statement(file: UploadFile = File(...)) -> dict[str, str]:
     return {"upload_id": str(upload_id), "status": "queued"}
 
 
-@app.get("/uploads/{upload_id}")
+@router.get("/uploads/{upload_id}")
 def get_upload_status(upload_id: UUID) -> dict[str, str]:
     with Session(engine) as session:
         upload = session.get(StatementUpload, upload_id)
         if upload is None:
             raise HTTPException(status_code=404, detail="Upload not found.")
         return {"upload_id": str(upload.id), "status": upload.status}
-
-
-def run() -> None:
-    uvicorn.run("expense_processor_upload_api.main:app", host="0.0.0.0", port=8001)

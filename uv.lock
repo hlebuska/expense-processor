@@ -7,7 +7,6 @@ members = [
     "expense-processor-api",
     "expense-processor-contracts",
     "expense-processor-db",
-    "expense-processor-upload-api",
     "expense-processor-workspace",
     "expense-statement-worker",
 ]
@@ -413,17 +412,21 @@ name = "expense-processor-api"
 version = "0.1.0"
 source = { editable = "services/api" }
 dependencies = [
+    { name = "boto3" },
     { name = "expense-processor-contracts" },
     { name = "expense-processor-db" },
     { name = "fastapi" },
+    { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "boto3", specifier = ">=1.35,<2.0" },
     { name = "expense-processor-contracts", editable = "packages/contracts" },
     { name = "expense-processor-db", editable = "packages/database" },
     { name = "fastapi", specifier = ">=0.115,<1.0" },
+    { name = "python-multipart", specifier = ">=0.0.20,<1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1.0" },
 ]
 
@@ -451,27 +454,6 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4.0" },
     { name = "python-dotenv", specifier = ">=1.0,<2.0" },
     { name = "sqlalchemy", specifier = ">=2.0,<3.0" },
-]
-
-[[package]]
-name = "expense-processor-upload-api"
-version = "0.1.0"
-source = { editable = "services/upload-api" }
-dependencies = [
-    { name = "boto3" },
-    { name = "expense-processor-db" },
-    { name = "fastapi" },
-    { name = "python-multipart" },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "boto3", specifier = ">=1.35,<2.0" },
-    { name = "expense-processor-db", editable = "packages/database" },
-    { name = "fastapi", specifier = ">=0.115,<1.0" },
-    { name = "python-multipart", specifier = ">=0.0.20,<1.0" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1.0" },
 ]
 
 [[package]]

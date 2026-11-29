@@ -3,7 +3,10 @@
 import uvicorn
 from fastapi import FastAPI
 
+from .uploads import router as uploads_router
+
 app = FastAPI(title="Expense Processor API")
+app.include_router(uploads_router)
 
 
 @app.get("/health")
