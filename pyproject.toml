@@ -12,6 +12,7 @@ members = [
     "packages/contracts",
     "packages/database",
     "services/api",
+    "services/upload-api",
     "services/statement-worker",
 ]
 
@@ -26,6 +27,7 @@ include = [
     "packages/contracts/src",
     "packages/database/src",
     "services/api/src",
+    "services/upload-api/src",
     "services/statement-worker/src",
 ]
 

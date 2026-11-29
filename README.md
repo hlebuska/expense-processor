@@ -12,13 +12,26 @@ uv sync --all-packages
 docker compose up -d
 ```
 
-Run the API:
+Run the existing API:
 
 ```sh
 uv run --package expense-processor-api expense-api
 ```
 
-The API health endpoint is at `http://localhost:8000/health`. The statement worker is scaffolded as a separate service; its event transport and processing loop are not implemented yet.
+The PDF upload API is available at `http://localhost:8001`. It stores uploaded PDFs in SeaweedFS and records each upload as `queued` in PostgreSQL. The parser worker and queue consumption are not implemented yet.
+
+Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
+
+Apply database migrations before starting the upload API:
+
+```sh
+uv run --package expense-processor-db alembic -c packages/database/alembic.ini upgrade head
+docker compose up -d --build
+```
+
+The upload API runs separately from the existing API. Its `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
+
+Upload a PDF with `curl -F "file=@statement.pdf" http://localhost:8001/uploads`. The response contains an `upload_id` and `queued` status. Check it at `/uploads/{upload_id}`.
 
 ## PDF parser
 

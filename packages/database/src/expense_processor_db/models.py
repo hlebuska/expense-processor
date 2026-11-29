@@ -91,18 +91,15 @@ class Statement(Base):
     __tablename__ = "statements"
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    upload_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("statement_uploads.id"), unique=True, index=True
+    )
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("accounts.id"), index=True
     )
     bank: Mapped[str] = mapped_column(String(255))
-    file_key: Mapped[str] = mapped_column(String(1024))
-    file_hash: Mapped[str] = mapped_column(String(128), index=True)
-    period_start: Mapped[date | None] = mapped_column(Date)
-    period_end: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(32), index=True)
-    parser_type: Mapped[str | None] = mapped_column(String(100))
-    parser_version: Mapped[str | None] = mapped_column(String(100))
     error: Mapped[str | None] = mapped_column(Text)
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -110,6 +107,7 @@ class Statement(Base):
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="statements")
+    upload: Mapped[StatementUpload | None] = relationship(back_populates="statement")
     account: Mapped[Account | None] = relationship(back_populates="statements")
     processing_events: Mapped[list[ProcessingEvent]] = relationship(
         back_populates="statement"
@@ -134,6 +132,20 @@ class ProcessingEvent(Base):
     statement: Mapped[Statement] = relationship(back_populates="processing_events")
 
 
+class StatementUpload(Base):
+    __tablename__ = "statement_uploads"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    file_key: Mapped[str] = mapped_column(String(1024))
+    file_hash: Mapped[str] = mapped_column(String(128), index=True)
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    statement: Mapped[Statement | None] = relationship(back_populates="upload")
+
+
 class Transaction(Base):
     __tablename__ = "transactions"
 
@@ -153,7 +165,6 @@ class Transaction(Base):
     )
     category_source: Mapped[str | None] = mapped_column(String(32))
     category_confidence: Mapped[float | None] = mapped_column(Float)
-    categorizer_version: Mapped[str | None] = mapped_column(String(100))
     dedup_hash: Mapped[str | None] = mapped_column(String(128), index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -1,4 +1,35 @@
 services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    command: server -dir=/data -s3 -ip=seaweedfs -ip.bind=0.0.0.0
+    environment:
+      AWS_ACCESS_KEY_ID: ${SEAWEEDFS_ACCESS_KEY:-expense_processor}
+      AWS_SECRET_ACCESS_KEY: ${SEAWEEDFS_SECRET_KEY:-expense_processor_local}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs_data:/data
+  upload-api:
+    build:
+      context: .
+      dockerfile: services/upload-api/Dockerfile
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-expense_processor}
+      POSTGRES_USER: ${POSTGRES_USER:-expense_processor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expense_processor}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      S3_ENDPOINT_URL: http://seaweedfs:8333
+      S3_BUCKET: statements
+      SEAWEEDFS_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY:-expense_processor}
+      SEAWEEDFS_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY:-expense_processor_local}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_started
   postgres:
     image: pgvector/pgvector:0.8.7-pg18
     environment:
@@ -18,3 +49,4 @@ services:
 
 volumes:
   postgres_data:
+  seaweedfs_data:
