@@ -5,3 +5,6 @@ __pycache__/
 *.egg-info/
 .DS_Store
 !packages/database/migrations/versions/.gitkeep
+services/statement-worker/input/**
+!services/statement-worker/input/.gitkeep
+services/statement-worker/output/

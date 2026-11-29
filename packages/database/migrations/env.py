@@ -24,7 +24,8 @@ database_url = URL.create(
     database=os.getenv("POSTGRES_DB", "expense_processor"),
 )
 config.set_main_option(
-    "sqlalchemy.url", database_url.render_as_string(hide_password=False).replace("%", "%%")
+    "sqlalchemy.url",
+    database_url.render_as_string(hide_password=False).replace("%", "%%"),
 )
 
 target_metadata = Base.metadata
@@ -50,7 +51,9 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+        context.configure(
+            connection=connection, target_metadata=target_metadata, compare_type=True
+        )
         with context.begin_transaction():
             context.run_migrations()
 

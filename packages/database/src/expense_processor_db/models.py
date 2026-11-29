@@ -37,7 +37,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     email_verified: Mapped[bool] = mapped_column(Boolean)
     base_currency: Mapped[str] = mapped_column(String(3))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -45,7 +47,9 @@ class User(Base):
     refresh_tokens: Mapped[list[RefreshToken]] = relationship(back_populates="user")
     accounts: Mapped[list[Account]] = relationship(back_populates="user")
     statements: Mapped[list[Statement]] = relationship(back_populates="user")
-    recurring_payments: Mapped[list[RecurringPayment]] = relationship(back_populates="user")
+    recurring_payments: Mapped[list[RecurringPayment]] = relationship(
+        back_populates="user"
+    )
     insights: Mapped[list[Insight]] = relationship(back_populates="user")
 
 
@@ -59,7 +63,9 @@ class RefreshToken(Base):
     user_agent: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     user: Mapped[User] = relationship(back_populates="refresh_tokens")
 
@@ -72,7 +78,9 @@ class Account(Base):
     bank: Mapped[str] = mapped_column(String(255))
     account_mask: Mapped[str] = mapped_column(String(32))
     currency: Mapped[str] = mapped_column(String(3))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     user: Mapped[User] = relationship(back_populates="accounts")
     statements: Mapped[list[Statement]] = relationship(back_populates="account")
@@ -84,7 +92,9 @@ class Statement(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
-    account_id: Mapped[UUID | None] = mapped_column(ForeignKey("accounts.id"), index=True)
+    account_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("accounts.id"), index=True
+    )
     bank: Mapped[str] = mapped_column(String(255))
     file_key: Mapped[str] = mapped_column(String(1024))
     file_hash: Mapped[str] = mapped_column(String(128), index=True)
@@ -94,12 +104,16 @@ class Statement(Base):
     parser_type: Mapped[str | None] = mapped_column(String(100))
     parser_version: Mapped[str | None] = mapped_column(String(100))
     error: Mapped[str | None] = mapped_column(Text)
-    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="statements")
     account: Mapped[Account | None] = relationship(back_populates="statements")
-    processing_events: Mapped[list[ProcessingEvent]] = relationship(back_populates="statement")
+    processing_events: Mapped[list[ProcessingEvent]] = relationship(
+        back_populates="statement"
+    )
     transactions: Mapped[list[Transaction]] = relationship(back_populates="statement")
 
 
@@ -113,7 +127,9 @@ class ProcessingEvent(Base):
     attempt: Mapped[int] = mapped_column()
     error: Mapped[str | None] = mapped_column(Text)
     kafka_offset: Mapped[int | None] = mapped_column(BigInteger)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     statement: Mapped[Statement] = relationship(back_populates="processing_events")
 
@@ -129,14 +145,19 @@ class Transaction(Base):
     currency: Mapped[str] = mapped_column(String(3))
     amount_base: Mapped[Decimal | None] = mapped_column(Numeric(19, 4))
     description_raw: Mapped[str] = mapped_column(Text)
-    merchant_raw: Mapped[str | None] = mapped_column(Text)
-    merchant_id: Mapped[UUID | None] = mapped_column(ForeignKey("merchants.id"), index=True)
-    category_id: Mapped[UUID | None] = mapped_column(ForeignKey("categories.id"), index=True)
+    merchant_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("merchants.id"), index=True
+    )
+    category_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("categories.id"), index=True
+    )
     category_source: Mapped[str | None] = mapped_column(String(32))
     category_confidence: Mapped[float | None] = mapped_column(Float)
     categorizer_version: Mapped[str | None] = mapped_column(String(100))
     dedup_hash: Mapped[str | None] = mapped_column(String(128), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     statement: Mapped[Statement] = relationship(back_populates="transactions")
     account: Mapped[Account] = relationship(back_populates="transactions")
@@ -150,10 +171,14 @@ class Merchant(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(255), index=True)
     mcc: Mapped[str | None] = mapped_column(String(4))
-    default_category_id: Mapped[UUID | None] = mapped_column(ForeignKey("categories.id"), index=True)
+    default_category_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("categories.id"), index=True
+    )
     embedding: Mapped[list[float] | None] = mapped_column(Vector())
 
-    default_category: Mapped[Category | None] = relationship(back_populates="default_for_merchants")
+    default_category: Mapped[Category | None] = relationship(
+        back_populates="default_for_merchants"
+    )
     transactions: Mapped[list[Transaction]] = relationship(back_populates="merchant")
 
 
@@ -162,11 +187,17 @@ class Category(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(255), index=True)
-    parent_id: Mapped[UUID | None] = mapped_column(ForeignKey("categories.id"), index=True)
+    parent_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("categories.id"), index=True
+    )
 
-    parent: Mapped[Category | None] = relationship(remote_side="Category.id", back_populates="children")
+    parent: Mapped[Category | None] = relationship(
+        remote_side="Category.id", back_populates="children"
+    )
     children: Mapped[list[Category]] = relationship(back_populates="parent")
-    default_for_merchants: Mapped[list[Merchant]] = relationship(back_populates="default_category")
+    default_for_merchants: Mapped[list[Merchant]] = relationship(
+        back_populates="default_category"
+    )
     transactions: Mapped[list[Transaction]] = relationship(back_populates="category")
 
 
@@ -193,11 +224,15 @@ class Insight(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     type: Mapped[str] = mapped_column(String(100))
-    transaction_id: Mapped[UUID | None] = mapped_column(ForeignKey("transactions.id"), index=True)
+    transaction_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("transactions.id"), index=True
+    )
     period_start: Mapped[date | None] = mapped_column(Date)
     period_end: Mapped[date | None] = mapped_column(Date)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     user: Mapped[User] = relationship(back_populates="insights")
     transaction: Mapped[Transaction | None] = relationship()
