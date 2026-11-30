@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import boto3
 from expense_processor_db.models import StatementUpload
 from fastapi import UploadFile
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -23,8 +24,9 @@ S3_CLIENT = boto3.client(
 )
 
 
-def create_upload(file: UploadFile) -> UploadResponse:
+def create_upload(file: UploadFile, user_id: UUID) -> UploadResponse:
     upload_id = uuid4()
+    file_name = file.filename or "statement.pdf"
     file_key = f"{upload_id}.pdf"
     digest = hashlib.sha256()
 
@@ -43,6 +45,8 @@ def create_upload(file: UploadFile) -> UploadResponse:
             session.add(
                 StatementUpload(
                     id=upload_id,
+                    user_id=user_id,
+                    file_name=file_name,
                     file_key=file_key,
                     file_hash=digest.hexdigest(),
                     status="queued",
@@ -58,12 +62,36 @@ def create_upload(file: UploadFile) -> UploadResponse:
     finally:
         file.file.close()
 
-    return UploadResponse(upload_id=upload_id, status="queued")
+    return UploadResponse(upload_id=upload_id, file_name=file_name, status="queued")
 
 
-def find_upload(upload_id: UUID) -> UploadResponse | None:
+def find_upload(upload_id: UUID, user_id: UUID) -> UploadResponse | None:
     with Session(settings.engine) as session:
-        upload = session.get(StatementUpload, upload_id)
+        upload = session.scalar(
+            select(StatementUpload).where(
+                StatementUpload.id == upload_id,
+                StatementUpload.user_id == user_id,
+            )
+        )
         if upload is None:
             return None
-        return UploadResponse(upload_id=upload.id, status=upload.status)
+        return UploadResponse(
+            upload_id=upload.id, file_name=upload.file_name, status=upload.status
+        )
+
+
+def list_uploads(user_id: UUID) -> list[UploadResponse]:
+    with Session(settings.engine) as session:
+        uploads = session.scalars(
+            select(StatementUpload)
+            .where(StatementUpload.user_id == user_id)
+            .order_by(StatementUpload.uploaded_at.desc())
+        )
+        return [
+            UploadResponse(
+                upload_id=upload.id,
+                file_name=upload.file_name,
+                status=upload.status,
+            )
+            for upload in uploads
+        ]

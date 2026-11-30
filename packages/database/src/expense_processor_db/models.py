@@ -45,6 +45,7 @@ class User(Base):
     )
 
     refresh_tokens: Mapped[list[RefreshToken]] = relationship(back_populates="user")
+    uploads: Mapped[list[StatementUpload]] = relationship(back_populates="user")
     accounts: Mapped[list[Account]] = relationship(back_populates="user")
     statements: Mapped[list[Statement]] = relationship(back_populates="user")
     recurring_payments: Mapped[list[RecurringPayment]] = relationship(
@@ -136,6 +137,8 @@ class StatementUpload(Base):
     __tablename__ = "statement_uploads"
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+    file_name: Mapped[str] = mapped_column(String(1024))
     file_key: Mapped[str] = mapped_column(String(1024))
     file_hash: Mapped[str] = mapped_column(String(128), index=True)
     status: Mapped[str] = mapped_column(String(32), index=True)
@@ -143,6 +146,7 @@ class StatementUpload(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    user: Mapped[User | None] = relationship(back_populates="uploads")
     statement: Mapped[Statement | None] = relationship(back_populates="upload")
 
 

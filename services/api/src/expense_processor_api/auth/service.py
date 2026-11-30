@@ -67,8 +67,45 @@ def create_access_token(user_id: UUID) -> str:
     return f"{signing_input}.{_base64url(signature)}"
 
 
+def verify_access_token(token: str) -> UUID | None:
+    try:
+        encoded_header, encoded_payload, encoded_signature = token.split(".")
+        signing_input = f"{encoded_header}.{encoded_payload}"
+        expected_signature = hmac.new(
+            settings.jwt_secret.encode(), signing_input.encode(), hashlib.sha256
+        ).digest()
+        signature = _decode_base64url(encoded_signature)
+        if not hmac.compare_digest(signature, expected_signature):
+            return None
+
+        header = json.loads(_decode_base64url(encoded_header))
+        payload = json.loads(_decode_base64url(encoded_payload))
+        if not isinstance(header, dict) or header.get("alg") != "HS256":
+            return None
+        if not isinstance(payload, dict):
+            return None
+        expires_at = payload.get("exp")
+        subject = payload.get("sub")
+        if (
+            not isinstance(expires_at, int)
+            or isinstance(expires_at, bool)
+            or expires_at <= int(time.time())
+            or not isinstance(subject, str)
+        ):
+            return None
+        return UUID(subject)
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
 def _base64url(value: bytes) -> str:
     return base64.urlsafe_b64encode(value).decode().rstrip("=")
+
+
+def _decode_base64url(value: str) -> bytes:
+    return base64.b64decode(
+        value + "=" * (-len(value) % 4), altchars=b"-_", validate=True
+    )
 
 
 def register_user(request: RegisterRequest) -> RegisterResponse:

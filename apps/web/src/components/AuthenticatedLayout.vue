@@ -49,18 +49,20 @@ function signOut() {
     >
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex h-14 items-center gap-2 border-b border-sidebar-border/50 px-2 py-2"
+        class="flex h-14 items-center ml-2 gap-2 border-b border-sidebar-border/50 px-2 py-2"
       >
         <HandCoins :stroke-width="1.8" class=" size-7 shrink-0" />
         <span class="text-base font-semibold tracking-tight">Expense Processor</span>
       </RouterLink>
-      <RouterLink
-        :to="{ name: 'upload-statements' }"
-        class="flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-      >
-        <FileUp class="size-4" />
-        <span>Upload Statements</span>
-      </RouterLink>
+      <nav class="p-2">
+        <RouterLink
+          :to="{ name: 'upload-statements' }"
+          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        >
+          <FileUp class="size-4" />
+          <span>Upload Statements</span>
+        </RouterLink>
+      </nav>
     </aside>
     <main class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-14 shrink-0 items-center justify-end border-b bg-background px-4 sm:px-6">
