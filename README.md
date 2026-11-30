@@ -23,6 +23,20 @@ docker compose up -d --build api
 
 The API is available at `http://localhost:8000`. It stores uploaded PDFs in SeaweedFS and records each upload as `queued` in PostgreSQL. The parser worker and queue consumption are not implemented yet.
 
+The API allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ALLOWED_ORIGINS` in `.env` to a comma-separated list of exact frontend origins when deploying. The frontend reads its API URL from `apps/web/.env` (`VITE_API_BASE_URL`); copy `apps/web/.env.example` to get started.
+
+## Web app
+
+The Vue 3 and Vite frontend lives in `apps/web`. Start it with:
+
+```sh
+cd apps/web
+npm install
+npm run dev
+```
+
+It uses shadcn-vue, Tailwind CSS, and the theme tokens in `apps/web/src/style.css`.
+
 Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
 
 The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
