@@ -64,6 +64,26 @@ export class UploadService {
     return response.json() as Promise<UploadResponse[]>
   }
 
+  async getUpload(uploadId: string): Promise<UploadResponse> {
+    const response = await this.authenticatedRequest(
+      `${API_BASE_URL}/uploads/${encodeURIComponent(uploadId)}`,
+    )
+
+    if (!response.ok) {
+      const errorBody: unknown = await response.json().catch(() => null)
+      const detail =
+        typeof errorBody === 'object' && errorBody !== null && 'detail' in errorBody
+          ? errorBody.detail
+          : null
+      const message =
+        typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : response.statusText
+
+      throw new UploadApiError(message || 'Could not load upload.', response.status)
+    }
+
+    return response.json() as Promise<UploadResponse>
+  }
+
   async uploadStatement(file: File): Promise<UploadResponse> {
     const body = new FormData()
     body.append('file', file)

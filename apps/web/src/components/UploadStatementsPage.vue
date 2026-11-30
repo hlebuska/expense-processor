@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { Plus, UploadCloud } from '@lucide/vue'
+import { useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { uploadService, type UploadResponse } from '@/api/upload'
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription } from 'reka-ui'
 
 const uploads = ref<UploadResponse[]>([])
+const router = useRouter()
 const isDragging = ref(false)
 const isUploadDialogOpen = ref(false)
 const uploadError = ref('')
@@ -72,46 +76,56 @@ function statusLabel(status: string) {
   if (status === 'queued') return 'Processing'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
+
+function openUpload(uploadId: string) {
+  void router.push({ name: 'upload-detail', params: { uploadId } })
+}
 </script>
 
 <template>
   <section class="min-h-[calc(100svh-3.5rem)] bg-background">
     <div class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="mb-5 text-sm text-muted-foreground">
+        <span aria-current="page" class="text-foreground">Uploads</span>
+      </nav>
       <div class="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight">Uploads</h1>
+          <h1 class="text-2xl font-semibold tracking-tight">Upload Statements</h1>
           <p class="mt-1 text-sm text-muted-foreground">Manage your uploaded statements.</p>
         </div>
         <Button @click="isUploadDialogOpen = true"><Plus class="size-4" /> Upload</Button>
       </div>
       <div class="overflow-hidden rounded-md border">
-        <div class="overflow-x-auto">
-          <table class="w-full caption-bottom text-sm">
-            <thead class="bg-muted [&_tr]:border-b">
-              <tr class="border-b transition-colors">
-                <th class="h-10 px-4 text-left align-middle font-medium text-muted-foreground">File name</th>
-                <th class="h-10 px-4 text-left align-middle font-medium text-muted-foreground">Upload ID</th>
-                <th class="h-10 px-4 text-left align-middle font-medium text-muted-foreground">Status</th>
-              </tr>
-            </thead>
-            <tbody class="[&_tr:last-child]:border-0">
-            <tr v-if="isLoading">
-              <td colspan="3" class="h-24 px-4 text-center text-muted-foreground">Loading uploads…</td>
-            </tr>
-            <tr v-else-if="listError">
-              <td colspan="3" class="h-24 px-4 text-center text-destructive" role="alert">{{ listError }}</td>
-            </tr>
-            <tr v-else-if="uploads.length === 0 && pendingFiles.length === 0">
-              <td colspan="3" class="h-24 px-4 text-center text-muted-foreground">No uploads yet.</td>
-            </tr>
-            <tr v-for="upload in uploads" :key="upload.upload_id" class="border-b transition-colors hover:bg-muted/50">
-              <td class="p-4 align-middle">
-                <span class="block truncate font-medium text-muted-foreground">{{ upload.file_name }}</span>
-              </td>
-              <td class="p-4 align-middle">
+        <Table>
+          <TableHeader class="bg-muted">
+            <TableRow>
+              <TableHead>File name</TableHead>
+              <TableHead>Upload ID</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <template v-if="isLoading">
+              <TableRow v-for="row in 4" :key="row">
+                <TableCell><Skeleton class="h-4 w-40" /></TableCell>
+                <TableCell><Skeleton class="h-4 w-56 max-w-full" /></TableCell>
+                <TableCell><Skeleton class="h-6 w-24 rounded-full" /></TableCell>
+              </TableRow>
+            </template>
+            <TableRow v-else-if="listError">
+              <TableCell colspan="3" class="h-24 text-center text-destructive" role="alert">{{ listError }}</TableCell>
+            </TableRow>
+            <TableRow v-else-if="uploads.length === 0 && pendingFiles.length === 0">
+              <TableCell colspan="3" class="h-24 text-center text-muted-foreground">No uploads yet.</TableCell>
+            </TableRow>
+            <TableRow v-for="upload in uploads" :key="upload.upload_id" class="cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="link" tabindex="0" @click="openUpload(upload.upload_id)" @keydown.enter="openUpload(upload.upload_id)" @keydown.space.prevent="openUpload(upload.upload_id)">
+              <TableCell>
+                <span class="block truncate font-medium">{{ upload.file_name }}</span>
+              </TableCell>
+              <TableCell>
                 <span class="block truncate font-mono text-xs text-muted-foreground">{{ upload.upload_id }}</span>
-              </td>
-              <td class="p-4 align-middle">
+              </TableCell>
+              <TableCell>
                 <Badge
                   :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'"
                   class="gap-1.5 px-2.5 py-1"
@@ -119,21 +133,20 @@ function statusLabel(status: string) {
                   <span class="size-1.5 rounded-full bg-current" />
                   {{ statusLabel(upload.status) }}
                 </Badge>
-              </td>
-            </tr>
-            <tr v-for="pending in pendingFiles" :key="pending.id" class="border-b transition-colors">
-              <td class="p-4 align-middle text-muted-foreground">{{ pending.file_name }}</td>
-              <td class="p-4 align-middle text-muted-foreground">Uploading…</td>
-              <td class="p-4 align-middle">
+              </TableCell>
+            </TableRow>
+            <TableRow v-for="pending in pendingFiles" :key="pending.id">
+              <TableCell class="text-muted-foreground">{{ pending.file_name }}</TableCell>
+              <TableCell class="text-muted-foreground">Uploading…</TableCell>
+              <TableCell>
                 <Badge variant="secondary" class="gap-1.5 px-2.5 py-1">
                   <span class="size-1.5 rounded-full bg-current" />
                   Uploading
                 </Badge>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </div>
     </div>
     <DialogRoot v-model:open="isUploadDialogOpen">

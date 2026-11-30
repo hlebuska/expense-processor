@@ -9,10 +9,11 @@ import boto3
 from expense_processor_db.models import StatementUpload
 from fastapi import UploadFile
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from .errors import InvalidUploadError
+from .error import DuplicateUploadError, InvalidUploadError
 from .models import UploadResponse
 
 S3_CLIENT = boto3.client(
@@ -39,6 +40,16 @@ def create_upload(file: UploadFile, user_id: UUID) -> UploadResponse:
         while chunk := file.file.read(1024 * 1024):
             digest.update(chunk)
         file.file.seek(0)
+        file_hash = digest.hexdigest()
+        with Session(settings.engine) as session:
+            duplicate = session.scalar(
+                select(StatementUpload.id).where(
+                    StatementUpload.user_id == user_id,
+                    StatementUpload.file_hash == file_hash,
+                )
+            )
+        if duplicate is not None:
+            raise DuplicateUploadError("This file has already been uploaded.")
         S3_CLIENT.upload_fileobj(file.file, settings.s3_bucket, file_key)
 
         with Session(settings.engine) as session:
@@ -48,16 +59,30 @@ def create_upload(file: UploadFile, user_id: UUID) -> UploadResponse:
                     user_id=user_id,
                     file_name=file_name,
                     file_key=file_key,
-                    file_hash=digest.hexdigest(),
+                    file_hash=file_hash,
                     status="queued",
                 )
             )
             session.commit()
     except InvalidUploadError:
         raise
+    except DuplicateUploadError:
+        raise
     except Exception as exc:
         with suppress(Exception):
             S3_CLIENT.delete_object(Bucket=settings.s3_bucket, Key=file_key)
+        if isinstance(exc, IntegrityError):
+            with Session(settings.engine) as session:
+                duplicate = session.scalar(
+                    select(StatementUpload.id).where(
+                        StatementUpload.user_id == user_id,
+                        StatementUpload.file_hash == digest.hexdigest(),
+                    )
+                )
+            if duplicate is not None:
+                raise DuplicateUploadError(
+                    "This file has already been uploaded."
+                ) from exc
         raise RuntimeError("Could not queue the upload.") from exc
     finally:
         file.file.close()

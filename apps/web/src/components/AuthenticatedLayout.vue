@@ -57,6 +57,8 @@ function signOut() {
       <nav class="p-2">
         <RouterLink
           :to="{ name: 'upload-statements' }"
+          active-class="bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+          aria-current="page"
           class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <FileUp class="size-4" />

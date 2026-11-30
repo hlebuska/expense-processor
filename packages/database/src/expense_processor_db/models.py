@@ -18,6 +18,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -135,6 +136,9 @@ class ProcessingEvent(Base):
 
 class StatementUpload(Base):
     __tablename__ = "statement_uploads"
+    __table_args__ = (
+        UniqueConstraint("user_id", "file_hash", name="uq_statement_uploads_user_hash"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)

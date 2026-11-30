@@ -4,6 +4,7 @@ import SignupCard from '@/components/SignupCard.vue'
 import AuthenticatedLayout from '@/components/AuthenticatedLayout.vue'
 import HomePage from '@/components/HomePage.vue'
 import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
+import UploadDetailPage from '@/components/UploadDetailPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,6 +15,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'home', component: HomePage },
         { path: 'upload-statements', name: 'upload-statements', component: UploadStatementsPage },
+        { path: 'uploads/:uploadId', name: 'upload-detail', component: UploadDetailPage },
       ],
     },
     {

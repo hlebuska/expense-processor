@@ -1,2 +1,0 @@
-class InvalidUploadError(Exception):
-    pass
