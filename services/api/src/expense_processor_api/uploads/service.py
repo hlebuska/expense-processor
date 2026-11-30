@@ -12,6 +12,7 @@ from fastapi import UploadFile
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import Session
 
+from .errors import InvalidUploadError
 from .models import UploadResponse
 
 S3_BUCKET = os.getenv("S3_BUCKET", "statements")
@@ -31,10 +32,6 @@ DATABASE_URL = URL.create(
     database=os.getenv("POSTGRES_DB", "expense_processor"),
 )
 engine = create_engine(DATABASE_URL)
-
-
-class InvalidUploadError(Exception):
-    pass
 
 
 def create_upload(file: UploadFile) -> UploadResponse:

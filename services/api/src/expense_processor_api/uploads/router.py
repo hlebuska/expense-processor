@@ -2,8 +2,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
+from .errors import InvalidUploadError
 from .models import UploadResponse
-from .service import InvalidUploadError, create_upload, find_upload
+from .service import create_upload, find_upload
 
 router = APIRouter()
 
