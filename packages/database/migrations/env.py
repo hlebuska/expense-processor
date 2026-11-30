@@ -1,31 +1,22 @@
 from __future__ import annotations
 
-import os
 from logging.config import fileConfig
 from pathlib import Path
 
 from alembic import context
 from dotenv import load_dotenv
 from expense_processor_db import Base
+from expense_processor_db.connection import database_url_from_env
 from sqlalchemy import engine_from_config, pool
-from sqlalchemy.engine import URL
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 load_dotenv(Path(__file__).resolve().parents[3] / ".env")
-database_url = URL.create(
-    "postgresql+psycopg",
-    username=os.getenv("POSTGRES_USER", "expense_processor"),
-    password=os.getenv("POSTGRES_PASSWORD", "expense_processor"),
-    host="localhost",
-    port=int(os.getenv("POSTGRES_PORT", "5434")),
-    database=os.getenv("POSTGRES_DB", "expense_processor"),
-)
 config.set_main_option(
     "sqlalchemy.url",
-    database_url.render_as_string(hide_password=False).replace("%", "%%"),
+    database_url_from_env().render_as_string(hide_password=False).replace("%", "%%"),
 )
 
 target_metadata = Base.metadata

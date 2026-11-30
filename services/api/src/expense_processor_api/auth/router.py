@@ -1,17 +1,34 @@
-# TODO: Implement authentication endpoints and JWT handling.
+from fastapi import APIRouter, HTTPException, status
 
-from fastapi import APIRouter, HTTPException
-
-from .models import LoginRequest, RegisterRequest, TokenResponse
+from .error import EmailAlreadyRegisteredError
+from .models import LoginRequest, RegisterRequest, RegisterResponse, TokenResponse
+from .service import login_user, register_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register")
-def register(request: RegisterRequest) -> None:
-    raise HTTPException(status_code=501, detail="Not implemented")
+@router.post(
+    "/register",
+    response_model=RegisterResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(request: RegisterRequest) -> RegisterResponse:
+    try:
+        return register_user(request)
+    except EmailAlreadyRegisteredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from exc
 
 
 @router.post("/login", response_model=TokenResponse)
 def login(request: LoginRequest) -> TokenResponse:
-    raise HTTPException(status_code=501, detail="Not implemented")
+    token = login_user(request)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return token

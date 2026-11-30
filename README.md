@@ -12,6 +12,8 @@ uv sync --all-packages
 docker compose up -d postgres seaweedfs
 ```
 
+Set `JWT_SECRET` in `.env` to a random value before starting the API (for example, generate one with `openssl rand -base64 32`).
+
 Apply the database migration, then start the API:
 
 ```sh

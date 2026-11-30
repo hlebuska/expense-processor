@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 from contextlib import suppress
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -9,29 +8,19 @@ from uuid import UUID, uuid4
 import boto3
 from expense_processor_db.models import StatementUpload
 from fastapi import UploadFile
-from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from .errors import InvalidUploadError
 from .models import UploadResponse
 
-S3_BUCKET = os.getenv("S3_BUCKET", "statements")
 S3_CLIENT = boto3.client(
     "s3",
-    endpoint_url=os.getenv("S3_ENDPOINT_URL", "http://localhost:8333"),
-    aws_access_key_id=os.getenv("SEAWEEDFS_ACCESS_KEY", "expense_processor"),
-    aws_secret_access_key=os.getenv("SEAWEEDFS_SECRET_KEY", "expense_processor_local"),
+    endpoint_url=settings.s3_endpoint_url,
+    aws_access_key_id=settings.seaweedfs_access_key,
+    aws_secret_access_key=settings.seaweedfs_secret_key,
     region_name="us-east-1",
 )
-DATABASE_URL = URL.create(
-    "postgresql+psycopg",
-    username=os.getenv("POSTGRES_USER", "expense_processor"),
-    password=os.getenv("POSTGRES_PASSWORD", "expense_processor"),
-    host=os.getenv("POSTGRES_HOST", "localhost"),
-    port=int(os.getenv("POSTGRES_PORT", "5434")),
-    database=os.getenv("POSTGRES_DB", "expense_processor"),
-)
-engine = create_engine(DATABASE_URL)
 
 
 def create_upload(file: UploadFile) -> UploadResponse:
@@ -48,9 +37,9 @@ def create_upload(file: UploadFile) -> UploadResponse:
         while chunk := file.file.read(1024 * 1024):
             digest.update(chunk)
         file.file.seek(0)
-        S3_CLIENT.upload_fileobj(file.file, S3_BUCKET, file_key)
+        S3_CLIENT.upload_fileobj(file.file, settings.s3_bucket, file_key)
 
-        with Session(engine) as session:
+        with Session(settings.engine) as session:
             session.add(
                 StatementUpload(
                     id=upload_id,
@@ -64,7 +53,7 @@ def create_upload(file: UploadFile) -> UploadResponse:
         raise
     except Exception as exc:
         with suppress(Exception):
-            S3_CLIENT.delete_object(Bucket=S3_BUCKET, Key=file_key)
+            S3_CLIENT.delete_object(Bucket=settings.s3_bucket, Key=file_key)
         raise RuntimeError("Could not queue the upload.") from exc
     finally:
         file.file.close()
@@ -73,7 +62,7 @@ def create_upload(file: UploadFile) -> UploadResponse:
 
 
 def find_upload(upload_id: UUID) -> UploadResponse | None:
-    with Session(engine) as session:
+    with Session(settings.engine) as session:
         upload = session.get(StatementUpload, upload_id)
         if upload is None:
             return None

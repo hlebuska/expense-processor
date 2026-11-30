@@ -23,6 +23,8 @@ services:
       S3_BUCKET: statements
       SEAWEEDFS_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY:-expense_processor}
       SEAWEEDFS_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY:-expense_processor_local}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ACCESS_TOKEN_TTL_SECONDS: ${JWT_ACCESS_TOKEN_TTL_SECONDS:-900}
     ports:
       - "8000:8000"
     depends_on:
