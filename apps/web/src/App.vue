@@ -1,5 +1,5 @@
 <template>
-  <main class="flex min-h-svh items-center justify-center bg-background p-4 text-foreground sm:p-8">
-    <RouterView />
-  </main>
+  <RouterView v-slot="{ Component }">
+    <component :is="Component" />
+  </RouterView>
 </template>

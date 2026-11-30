@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRouter, RouterLink, RouterView } from 'vue-router'
+import { FileUp, HandCoins, LogOut, Moon, Sun } from '@lucide/vue'
+import {
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+  DropdownMenuPortal,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from 'reka-ui'
+import { authService } from '@/api/auth'
+
+const router = useRouter()
+const email = computed(() => authService.getEmail() ?? '')
+const avatarLetter = computed(() => email.value.charAt(0).toUpperCase() || '?')
+const isDark = ref(false)
+
+onMounted(() => {
+  if (!authService.getAccessToken()) {
+    router.replace({ name: 'auth-login' })
+    return
+  }
+
+  isDark.value = localStorage.getItem('theme') === 'dark'
+  document.documentElement.classList.toggle('dark', isDark.value)
+})
+
+function toggleTheme() {
+  isDark.value = !isDark.value
+  document.documentElement.classList.toggle('dark', isDark.value)
+  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+}
+
+function signOut() {
+  authService.clearAccessToken()
+  router.replace({ name: 'auth-login' })
+}
+</script>
+
+<template>
+  <div class="flex min-h-svh bg-muted text-foreground">
+    <aside
+      data-slot="sidebar"
+      class="hidden w-64 shrink-0 border-r bg-sidebar text-sidebar-foreground md:block"
+      aria-label="Sidebar"
+    >
+      <RouterLink
+        :to="{ name: 'home' }"
+        class="flex h-14 items-center gap-2 border-b border-sidebar-border/50 px-2 py-2"
+      >
+        <HandCoins :stroke-width="1.8" class=" size-7 shrink-0" />
+        <span class="text-base font-semibold tracking-tight">Expense Processor</span>
+      </RouterLink>
+      <RouterLink
+        :to="{ name: 'upload-statements' }"
+        class="flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      >
+        <FileUp class="size-4" />
+        <span>Upload Statements</span>
+      </RouterLink>
+    </aside>
+    <main class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-14 shrink-0 items-center justify-end border-b bg-background px-4 sm:px-6">
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger
+            aria-label="Open account menu"
+            class="flex size-9 items-center justify-center rounded-full bg-fuchsia-200 text-base font-medium text-fuchsia-950 transition-colors hover:bg-fuchsia-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {{ avatarLetter }}
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent
+              align="end"
+              :side-offset="8"
+              class="z-50 max-h-[calc(100vh-2rem)] w-72 overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-md"
+            >
+              <DropdownMenuLabel class="flex items-center gap-3 px-2 py-1.5 font-normal">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-fuchsia-200 text-sm font-medium text-fuchsia-950">
+                  {{ avatarLetter }}
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm">{{ email }}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator class="my-0.5 h-px bg-border" />
+              <DropdownMenuItem
+                class="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground"
+                @select.prevent="toggleTheme"
+              >
+                <component :is="isDark ? Sun : Moon" class="size-4" />
+                {{ isDark ? 'Light theme' : 'Dark theme' }}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator class="my-0.5 h-px bg-border" />
+              <DropdownMenuItem
+                class="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-destructive outline-none focus:bg-accent"
+                @select="signOut"
+              >
+                <LogOut class="size-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+      </header>
+      <RouterView />
+    </main>
+  </div>
+</template>

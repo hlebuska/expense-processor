@@ -1,11 +1,21 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginCard from '@/components/LoginCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
+import AuthenticatedLayout from '@/components/AuthenticatedLayout.vue'
+import HomePage from '@/components/HomePage.vue'
+import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', redirect: { name: 'auth-login' } },
+    {
+      path: '/',
+      component: AuthenticatedLayout,
+      children: [
+        { path: '', name: 'home', component: HomePage },
+        { path: 'upload-statements', name: 'upload-statements', component: UploadStatementsPage },
+      ],
+    },
     {
       path: '/auth',
       redirect: { name: 'auth-login' },

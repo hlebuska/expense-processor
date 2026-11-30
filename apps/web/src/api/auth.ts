@@ -56,6 +56,7 @@ export class AuthService {
   async login(credentials: AuthCredentials) {
     const response = await post<TokenResponse, AuthCredentials>('/auth/login', credentials)
     this.saveToken(response.access_token)
+    sessionStorage.setItem('user_email', credentials.email)
     return response
   }
 
@@ -65,6 +66,7 @@ export class AuthService {
       base_currency: details.base_currency.toUpperCase(),
     })
     this.saveToken(response.access_token)
+    sessionStorage.setItem('user_email', response.email)
     return response
   }
 
@@ -74,6 +76,11 @@ export class AuthService {
 
   clearAccessToken() {
     sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('user_email')
+  }
+
+  getEmail() {
+    return sessionStorage.getItem('user_email')
   }
 
   private saveToken(token: string) {

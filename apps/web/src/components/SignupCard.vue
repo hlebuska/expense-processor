@@ -65,7 +65,7 @@ async function handleSubmit() {
         password: password.value,
         base_currency: currency.value,
       })
-      successMessage.value = 'Your account has been created successfully.'
+      await router.push({ name: 'home' })
     } catch (error) {
       requestError.value = error instanceof AuthApiError
         ? error.message
@@ -78,6 +78,7 @@ async function handleSubmit() {
 </script>
 
 <template>
+  <main class="flex min-h-svh items-center justify-center bg-background p-4 text-foreground sm:p-8">
   <Card class="w-full max-w-md gap-4 p-5 sm:gap-5 sm:p-6">
     <CardHeader class="gap-2 p-0">
       <CardTitle class="text-lg font-semibold tracking-tight sm:text-xl">
@@ -163,4 +164,5 @@ async function handleSubmit() {
       </form>
     </CardContent>
   </Card>
+  </main>
 </template>
