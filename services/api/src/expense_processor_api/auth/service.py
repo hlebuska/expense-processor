@@ -6,16 +6,23 @@ import hmac
 import json
 import secrets
 import time
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
-from expense_processor_db.models import User
-from sqlalchemy import select
+from expense_processor_db.models import RefreshToken, User
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from .error import EmailAlreadyRegisteredError
-from .models import LoginRequest, RegisterRequest, RegisterResponse, TokenResponse
+from .models import (
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+    RegisterResponse,
+    TokenResponse,
+)
 
 PASSWORD_HASH_ITERATIONS = 600_000
 
@@ -49,13 +56,14 @@ def verify_password(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(actual_digest, expected_digest)
 
 
-def create_access_token(user_id: UUID) -> str:
+def _create_token(user_id: UUID, token_type: str, ttl_seconds: int) -> str:
     issued_at = int(time.time())
     header = {"alg": "HS256", "typ": "JWT"}
     payload = {
         "sub": str(user_id),
+        "typ": token_type,
         "iat": issued_at,
-        "exp": issued_at + settings.jwt_access_token_ttl_seconds,
+        "exp": issued_at + ttl_seconds,
         "jti": str(secrets.token_urlsafe(16)),
     }
     encoded_header = _base64url(json.dumps(header, separators=(",", ":")).encode())
@@ -67,7 +75,29 @@ def create_access_token(user_id: UUID) -> str:
     return f"{signing_input}.{_base64url(signature)}"
 
 
-def verify_access_token(token: str) -> UUID | None:
+def create_access_token(user_id: UUID) -> str:
+    return _create_token(user_id, "access", settings.jwt_access_token_ttl_seconds)
+
+
+def create_refresh_token(user_id: UUID) -> str:
+    return secrets.token_urlsafe(48)
+
+
+def _store_refresh_token(
+    session: Session, user_id: UUID, token: str, family_id: UUID | None = None
+) -> None:
+    session.add(
+        RefreshToken(
+            user_id=user_id,
+            token_hash=hashlib.sha256(token.encode()).hexdigest(),
+            family_id=family_id or uuid4(),
+            expires_at=datetime.now(UTC)
+            + timedelta(seconds=settings.jwt_refresh_token_ttl_seconds),
+        )
+    )
+
+
+def _verify_token(token: str, expected_type: str) -> UUID | None:
     try:
         encoded_header, encoded_payload, encoded_signature = token.split(".")
         signing_input = f"{encoded_header}.{encoded_payload}"
@@ -91,11 +121,54 @@ def verify_access_token(token: str) -> UUID | None:
             or isinstance(expires_at, bool)
             or expires_at <= int(time.time())
             or not isinstance(subject, str)
+            or payload.get("typ") != expected_type
         ):
             return None
         return UUID(subject)
     except (ValueError, TypeError, json.JSONDecodeError):
         return None
+
+
+def verify_access_token(token: str) -> UUID | None:
+    return _verify_token(token, "access")
+
+
+def refresh_user_tokens(request: RefreshRequest) -> TokenResponse | None:
+    token_hash = hashlib.sha256(request.refresh_token.encode()).hexdigest()
+    with Session(settings.engine) as session:
+        stored_token = session.scalar(
+            select(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)
+            .with_for_update()
+        )
+        if stored_token is None:
+            return None
+        if stored_token.revoked_at is not None:
+            session.execute(
+                update(RefreshToken)
+                .where(RefreshToken.family_id == stored_token.family_id)
+                .values(revoked_at=datetime.now(UTC))
+            )
+            session.commit()
+            return None
+        if stored_token.expires_at <= datetime.now(UTC):
+            return None
+
+        user = session.scalar(select(User).where(User.id == stored_token.user_id))
+        if user is None:
+            return None
+
+        now = datetime.now(UTC)
+        stored_token.revoked_at = now
+        refresh_token = create_refresh_token(user.id)
+        _store_refresh_token(session, user.id, refresh_token, stored_token.family_id)
+        response = TokenResponse(
+            access_token=create_access_token(user.id),
+            refresh_token=refresh_token,
+            token_type="bearer",
+        )
+        session.commit()
+        return response
 
 
 def _base64url(value: bytes) -> str:
@@ -126,6 +199,8 @@ def register_user(request: RegisterRequest) -> RegisterResponse:
         try:
             session.flush()
             access_token = create_access_token(user.id)
+            refresh_token = create_refresh_token(user.id)
+            _store_refresh_token(session, user.id, refresh_token)
             session.commit()
         except IntegrityError as exc:
             session.rollback()
@@ -136,6 +211,7 @@ def register_user(request: RegisterRequest) -> RegisterResponse:
             email=user.email,
             base_currency=user.base_currency,
             access_token=access_token,
+            refresh_token=refresh_token,
             token_type="bearer",
         )
 
@@ -146,7 +222,11 @@ def login_user(request: LoginRequest) -> TokenResponse | None:
         if user is None or not verify_password(request.password, user.password_hash):
             return None
 
+        refresh_token = create_refresh_token(user.id)
+        _store_refresh_token(session, user.id, refresh_token)
+        session.commit()
         return TokenResponse(
             access_token=create_access_token(user.id),
+            refresh_token=refresh_token,
             token_type="bearer",
         )

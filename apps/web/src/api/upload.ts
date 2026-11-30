@@ -1,3 +1,5 @@
+import { authService } from './auth'
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
 function getAccessToken() {
@@ -21,11 +23,31 @@ export class UploadApiError extends Error {
 }
 
 export class UploadService {
+  private async authenticatedRequest(url: string, init: RequestInit = {}) {
+    const request = (token: string | null) =>
+      fetch(url, {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers).entries()),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      })
+
+    const response = await request(getAccessToken())
+    if (response.status !== 401) return response
+
+    try {
+      const tokens = await authService.refresh()
+      if (tokens) return request(tokens.access_token)
+    } catch {
+      authService.clearAccessToken()
+    }
+
+    return response
+  }
+
   async getUploads(): Promise<UploadResponse[]> {
-    const token = getAccessToken()
-    const response = await fetch(`${API_BASE_URL}/uploads`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const response = await this.authenticatedRequest(`${API_BASE_URL}/uploads`)
 
     if (!response.ok) {
       const errorBody: unknown = await response.json().catch(() => null)
@@ -45,11 +67,8 @@ export class UploadService {
   async uploadStatement(file: File): Promise<UploadResponse> {
     const body = new FormData()
     body.append('file', file)
-    const token = getAccessToken()
-
-    const response = await fetch(`${API_BASE_URL}/uploads`, {
+    const response = await this.authenticatedRequest(`${API_BASE_URL}/uploads`, {
       method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
       body,
     })
 

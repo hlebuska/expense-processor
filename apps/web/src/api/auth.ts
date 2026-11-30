@@ -11,7 +11,12 @@ export interface RegisterDetails extends AuthCredentials {
 
 export interface TokenResponse {
   access_token: string
+  refresh_token: string
   token_type: string
+}
+
+export interface RefreshRequest {
+  refresh_token: string
 }
 
 export interface RegisterResponse extends TokenResponse {
@@ -55,7 +60,7 @@ async function post<TResponse, TBody>(path: string, body: TBody): Promise<TRespo
 export class AuthService {
   async login(credentials: AuthCredentials) {
     const response = await post<TokenResponse, AuthCredentials>('/auth/login', credentials)
-    this.saveToken(response.access_token)
+    this.saveTokens(response)
     sessionStorage.setItem('user_email', credentials.email)
     return response
   }
@@ -65,7 +70,7 @@ export class AuthService {
       ...details,
       base_currency: details.base_currency.toUpperCase(),
     })
-    this.saveToken(response.access_token)
+    this.saveTokens(response)
     sessionStorage.setItem('user_email', response.email)
     return response
   }
@@ -74,8 +79,19 @@ export class AuthService {
     return sessionStorage.getItem('access_token')
   }
 
+  async refresh() {
+    const refreshToken = sessionStorage.getItem('refresh_token')
+    if (!refreshToken) return null
+    const response = await post<TokenResponse, RefreshRequest>('/auth/refresh', {
+      refresh_token: refreshToken,
+    })
+    this.saveTokens(response)
+    return response
+  }
+
   clearAccessToken() {
     sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('refresh_token')
     sessionStorage.removeItem('user_email')
   }
 
@@ -83,8 +99,9 @@ export class AuthService {
     return sessionStorage.getItem('user_email')
   }
 
-  private saveToken(token: string) {
-    sessionStorage.setItem('access_token', token)
+  private saveTokens(tokens: TokenResponse) {
+    sessionStorage.setItem('access_token', tokens.access_token)
+    sessionStorage.setItem('refresh_token', tokens.refresh_token)
   }
 }
 

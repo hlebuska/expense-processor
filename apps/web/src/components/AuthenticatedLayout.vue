@@ -44,12 +44,12 @@ function signOut() {
   <div class="flex min-h-svh bg-muted text-foreground">
     <aside
       data-slot="sidebar"
-      class="hidden w-64 shrink-0 border-r bg-sidebar text-sidebar-foreground md:block"
+      class="hidden w-64 shrink-0 border-r bg-muted text-sidebar-foreground md:block"
       aria-label="Sidebar"
     >
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex h-14 items-center ml-2 gap-2 border-b border-sidebar-border/50 px-2 py-2"
+        class="flex h-14 items-center ml-2 gap-2 px-2 py-2"
       >
         <HandCoins :stroke-width="1.8" class=" size-7 shrink-0" />
         <span class="text-base font-semibold tracking-tight">Expense Processor</span>
@@ -57,7 +57,7 @@ function signOut() {
       <nav class="p-2">
         <RouterLink
           :to="{ name: 'upload-statements' }"
-          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <FileUp class="size-4" />
           <span>Upload Statements</span>

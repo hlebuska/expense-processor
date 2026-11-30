@@ -12,6 +12,7 @@ from sqlalchemy.engine import Engine
 class Settings:
     jwt_secret: str
     jwt_access_token_ttl_seconds: int
+    jwt_refresh_token_ttl_seconds: int
     s3_bucket: str
     s3_endpoint_url: str
     seaweedfs_access_key: str
@@ -32,9 +33,16 @@ def load_settings() -> Settings:
     if jwt_access_token_ttl_seconds <= 0:
         raise ValueError("JWT_ACCESS_TOKEN_TTL_SECONDS must be positive.")
 
+    jwt_refresh_token_ttl_seconds = int(
+        os.getenv("JWT_REFRESH_TOKEN_TTL_SECONDS", "2592000")
+    )
+    if jwt_refresh_token_ttl_seconds <= 0:
+        raise ValueError("JWT_REFRESH_TOKEN_TTL_SECONDS must be positive.")
+
     return Settings(
         jwt_secret=jwt_secret,
         jwt_access_token_ttl_seconds=jwt_access_token_ttl_seconds,
+        jwt_refresh_token_ttl_seconds=jwt_refresh_token_ttl_seconds,
         s3_bucket=os.getenv("S3_BUCKET", "statements"),
         s3_endpoint_url=os.getenv("S3_ENDPOINT_URL", "http://localhost:8333"),
         seaweedfs_access_key=os.getenv("SEAWEEDFS_ACCESS_KEY", "expense_processor"),
