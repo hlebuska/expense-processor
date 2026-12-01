@@ -1,38 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { authService } from '@/api/auth'
+import { isActiveUpload } from '@/lib/uploadStatus'
 import { RouterLink, useRoute } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
-import { uploadService, type UploadResponse } from '@/api/upload'
+import { uploadService } from '@/api/upload'
 
 const route = useRoute()
-const upload = ref<UploadResponse | null>(null)
-const error = ref('')
-const isLoading = ref(true)
-
-onMounted(() => {
-  void loadUpload()
+const owner = authService.getEmail()
+const { data: upload, error, isLoading } = useQuery({
+  queryKey: computed(() => ['upload', owner, String(route.params.uploadId)] as const),
+  queryFn: ({ queryKey }) => uploadService.getUpload(queryKey[2]),
+  refetchInterval: query => query.state.data && isActiveUpload(query.state.data) ? 3000 : false,
 })
 
-watch(() => route.params.uploadId, () => void loadUpload())
-
-async function loadUpload() {
-  const uploadId = route.params.uploadId
-  if (typeof uploadId !== 'string') return
-
-  isLoading.value = true
-  error.value = ''
-  upload.value = null
-  try {
-    upload.value = await uploadService.getUpload(uploadId)
-  } catch (loadError) {
-    error.value = loadError instanceof Error ? loadError.message : 'Could not load upload.'
-  } finally {
-    isLoading.value = false
-  }
-}
-
 function statusLabel(status: string) {
-  if (status === 'queued') return 'Processing'
+  if (status === 'awaiting_queue') return 'Waiting to be queued'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 </script>
@@ -55,7 +39,7 @@ function statusLabel(status: string) {
       </div>
 
       <div v-if="isLoading" class="py-6 text-sm text-muted-foreground">Loading upload…</div>
-      <div v-else-if="error" class="py-6 text-sm text-destructive" role="alert">{{ error }}</div>
+      <div v-else-if="error" class="py-6 text-sm text-destructive" role="alert">{{ error.message }}</div>
       <div v-else-if="upload">
         <table class="w-full text-sm md:w-1/2">
           <thead>
@@ -76,7 +60,7 @@ function statusLabel(status: string) {
             <tr>
               <th scope="row" class="p-4 text-left font-medium">Status</th>
               <td class="p-4">
-                <Badge :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'">
+                <Badge class="font-bold" :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['awaiting_queue', 'queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'">
                   {{ statusLabel(upload.status) }}
                 </Badge>
               </td>

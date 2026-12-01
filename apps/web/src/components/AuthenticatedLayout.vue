@@ -54,12 +54,12 @@ function signOut() {
         <HandCoins :stroke-width="1.8" class=" size-7 shrink-0" />
         <span class="text-base font-semibold tracking-tight">Expense Processor</span>
       </RouterLink>
-      <nav class="p-2">
+      <nav class="flex flex-col gap-1 p-2">
         <RouterLink
           :to="{ name: 'upload-statements' }"
           active-class="bg-muted-foreground/15"
           aria-current="page"
-          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <FileUp class="size-4" />
           <span>Upload Statements</span>
@@ -68,7 +68,7 @@ function signOut() {
           :to="{ name: 'processing' }"
           active-class="bg-muted-foreground/15"
           aria-current="page"
-          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <Workflow class="size-4" />
           <span>Processing</span>
@@ -77,7 +77,7 @@ function signOut() {
           :to="{ name: 'transactions' }"
           active-class="bg-muted-foreground/15"
           aria-current="page"
-          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <ReceiptText class="size-4" />
           <span>Transactions</span>

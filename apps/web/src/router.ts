@@ -7,8 +7,9 @@ import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
 import UploadDetailPage from '@/components/UploadDetailPage.vue'
 import TransactionsPage from '@/components/TransactionsPage.vue'
 import ProcessingPage from '@/components/ProcessingPage.vue'
+import { authService } from '@/api/auth'
 
-export const router = createRouter({
+const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
@@ -33,3 +34,11 @@ export const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: { name: 'auth-login' } },
   ],
 })
+
+router.beforeEach((to) => {
+  if (to.name?.toString().startsWith('auth-') && authService.getAccessToken()) {
+    return { name: 'home' }
+  }
+})
+
+export { router }

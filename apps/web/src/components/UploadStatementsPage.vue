@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { authService } from '@/api/auth'
+import { isActiveUpload } from '@/lib/uploadStatus'
 import { Plus, UploadCloud } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
@@ -9,30 +12,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { uploadService, type UploadResponse } from '@/api/upload'
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription } from 'reka-ui'
 
-const uploads = ref<UploadResponse[]>([])
+const queryClient = useQueryClient()
+const listKey = ['uploads', authService.getEmail()] as const
+const { data, error: listError, isLoading } = useQuery({
+  queryKey: listKey,
+  queryFn: () => uploadService.getUploads(),
+  refetchInterval: query => query.state.data?.some(isActiveUpload) ? 3000 : false,
+})
+const uploads = computed(() => data.value ?? [])
 const router = useRouter()
 const isDragging = ref(false)
 const isUploadDialogOpen = ref(false)
 const uploadError = ref('')
-const listError = ref('')
-const isLoading = ref(true)
 const pendingFiles = ref<{ id: string; file_name: string }[]>([])
-
-onMounted(() => {
-  void loadUploads()
-})
-
-async function loadUploads() {
-  isLoading.value = true
-  listError.value = ''
-  try {
-    uploads.value = await uploadService.getUploads()
-  } catch (error) {
-    listError.value = error instanceof Error ? error.message : 'Could not load uploads.'
-  } finally {
-    isLoading.value = false
-  }
-}
 
 async function uploadFiles(files: FileList | File[]) {
   uploadError.value = ''
@@ -47,7 +39,10 @@ async function uploadFiles(files: FileList | File[]) {
     pendingFiles.value.push(pending)
 
     try {
-      await uploadService.uploadStatement(file)
+      const upload = await uploadService.uploadStatement(file)
+      queryClient.setQueryData<UploadResponse[]>(listKey, previous => [
+        upload, ...(previous ?? []).filter(item => item.upload_id !== upload.upload_id),
+      ])
       uploadedAny = true
     } catch (error) {
       uploadError.value = error instanceof Error ? error.message : 'Statement upload failed.'
@@ -56,7 +51,7 @@ async function uploadFiles(files: FileList | File[]) {
     }
   }
   if (uploadedAny) {
-    await loadUploads()
+    void queryClient.invalidateQueries({ queryKey: listKey, exact: true })
     isUploadDialogOpen.value = false
   }
 }
@@ -73,7 +68,7 @@ function onDrop(event: DragEvent) {
 }
 
 function statusLabel(status: string) {
-  if (status === 'queued') return 'Processing'
+  if (status === 'awaiting_queue') return 'Waiting to be queued'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
@@ -113,7 +108,7 @@ function openUpload(uploadId: string) {
               </TableRow>
             </template>
             <TableRow v-else-if="listError">
-              <TableCell colspan="3" class="h-24 text-center text-destructive" role="alert">{{ listError }}</TableCell>
+              <TableCell colspan="3" class="h-24 text-center text-destructive" role="alert">{{ listError.message }}</TableCell>
             </TableRow>
             <TableRow v-else-if="uploads.length === 0 && pendingFiles.length === 0">
               <TableCell colspan="3" class="h-24 text-center text-muted-foreground">No uploads yet.</TableCell>
@@ -127,8 +122,8 @@ function openUpload(uploadId: string) {
               </TableCell>
               <TableCell>
                 <Badge
-                  :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'"
-                  class="gap-1.5 px-2.5 py-1"
+                  :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['awaiting_queue', 'queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'"
+                  class="gap-1.5 px-2.5 py-1 font-bold"
                 >
                   <span class="size-1.5 rounded-full bg-current" />
                   {{ statusLabel(upload.status) }}
@@ -139,7 +134,7 @@ function openUpload(uploadId: string) {
               <TableCell class="text-muted-foreground">{{ pending.file_name }}</TableCell>
               <TableCell class="text-muted-foreground">Uploading…</TableCell>
               <TableCell>
-                <Badge variant="secondary" class="gap-1.5 px-2.5 py-1">
+                <Badge variant="secondary" class="gap-1.5 px-2.5 py-1 font-bold">
                   <span class="size-1.5 rounded-full bg-current" />
                   Uploading
                 </Badge>
