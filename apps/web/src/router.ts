@@ -6,6 +6,7 @@ import HomePage from '@/components/HomePage.vue'
 import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
 import UploadDetailPage from '@/components/UploadDetailPage.vue'
 import TransactionsPage from '@/components/TransactionsPage.vue'
+import ProcessingPage from '@/components/ProcessingPage.vue'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,6 +17,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'home', component: HomePage },
         { path: 'upload-statements', name: 'upload-statements', component: UploadStatementsPage },
+        { path: 'processing', name: 'processing', component: ProcessingPage },
         { path: 'transactions', name: 'transactions', component: TransactionsPage },
         { path: 'uploads/:uploadId', name: 'upload-detail', component: UploadDetailPage },
       ],

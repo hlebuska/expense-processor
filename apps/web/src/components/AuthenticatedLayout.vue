@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter, RouterLink, RouterView } from 'vue-router'
-import { FileUp, HandCoins, LogOut, Moon, Sun } from '@lucide/vue'
+import { FileUp, HandCoins, LogOut, Moon, ReceiptText, Sun, Workflow } from '@lucide/vue'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -57,21 +57,39 @@ function signOut() {
       <nav class="p-2">
         <RouterLink
           :to="{ name: 'upload-statements' }"
-          active-class="bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+          active-class="bg-muted-foreground/15"
           aria-current="page"
           class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
         >
           <FileUp class="size-4" />
           <span>Upload Statements</span>
         </RouterLink>
+        <RouterLink
+          :to="{ name: 'processing' }"
+          active-class="bg-muted-foreground/15"
+          aria-current="page"
+          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+        >
+          <Workflow class="size-4" />
+          <span>Processing</span>
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'transactions' }"
+          active-class="bg-muted-foreground/15"
+          aria-current="page"
+          class="flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+        >
+          <ReceiptText class="size-4" />
+          <span>Transactions</span>
+        </RouterLink>
       </nav>
     </aside>
     <main class="flex min-w-0 flex-1 flex-col">
-      <header class="flex h-14 shrink-0 items-center justify-end border-b bg-background px-4 sm:px-6">
+      <header class="flex h-12 shrink-0 items-center justify-end border-b bg-background px-4 sm:px-6">
         <DropdownMenuRoot>
           <DropdownMenuTrigger
             aria-label="Open account menu"
-            class="flex size-9 items-center justify-center rounded-full bg-fuchsia-200 text-base font-medium text-fuchsia-950 transition-colors hover:bg-fuchsia-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex size-8 items-center justify-center rounded-full bg-fuchsia-200 text-sm font-medium text-fuchsia-950 transition-colors hover:bg-fuchsia-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {{ avatarLetter }}
           </DropdownMenuTrigger>
