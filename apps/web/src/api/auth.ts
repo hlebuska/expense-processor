@@ -58,6 +58,8 @@ async function post<TResponse, TBody>(path: string, body: TBody): Promise<TRespo
 }
 
 export class AuthService {
+  private refreshPromise: Promise<TokenResponse | null> | null = null
+
   async login(credentials: AuthCredentials) {
     const response = await post<TokenResponse, AuthCredentials>('/auth/login', credentials)
     this.saveTokens(response)
@@ -79,7 +81,16 @@ export class AuthService {
     return sessionStorage.getItem('access_token')
   }
 
-  async refresh() {
+  refresh() {
+    if (this.refreshPromise) return this.refreshPromise
+
+    this.refreshPromise = this.refreshTokens().finally(() => {
+      this.refreshPromise = null
+    })
+    return this.refreshPromise
+  }
+
+  private async refreshTokens() {
     const refreshToken = sessionStorage.getItem('refresh_token')
     if (!refreshToken) return null
     const response = await post<TokenResponse, RefreshRequest>('/auth/refresh', {
