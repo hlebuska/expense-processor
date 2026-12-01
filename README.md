@@ -21,7 +21,7 @@ uv run --package expense-processor-db alembic -c packages/database/alembic.ini u
 docker compose up -d --build api
 ```
 
-The API is available at `http://localhost:8000`. Upload endpoints require the bearer access token returned by `/auth/login` or `/auth/register`; upload status is visible only to its owner. The API stores uploaded PDFs in SeaweedFS and records each upload as `queued` in PostgreSQL. The parser worker and queue consumption are not implemented yet.
+The API is available at `http://localhost:8000`. Upload endpoints require the bearer access token returned by `/auth/login` or `/auth/register`; upload status is visible only to its owner. The API stores uploaded PDFs in SeaweedFS and records each upload as `awaiting_queue` in PostgreSQL, then marks it `queued` once Kafka acknowledges its event. The parser worker and queue consumption are not implemented yet.
 
 The API allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ALLOWED_ORIGINS` in `.env` to a comma-separated list of exact frontend origins when deploying. The frontend reads its API URL from `apps/web/.env` (`VITE_API_BASE_URL`); copy `apps/web/.env.example` to get started.
 
@@ -41,7 +41,7 @@ Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http:/
 
 The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
 
-Upload a PDF with `curl -H "Authorization: Bearer $ACCESS_TOKEN" -F "file=@statement.pdf" http://localhost:8000/uploads`. The response contains an `upload_id` and `queued` status. Check it at `/uploads/{upload_id}` with the same bearer token.
+Upload a PDF with `curl -H "Authorization: Bearer $ACCESS_TOKEN" -F "file=@statement.pdf" http://localhost:8000/uploads`. The response contains an `upload_id` and the current upload status. Check it at `/uploads/{upload_id}` with the same bearer token.
 
 ## PDF parser
 

@@ -17,6 +17,8 @@ class Settings:
     s3_endpoint_url: str
     seaweedfs_access_key: str
     seaweedfs_secret_key: str
+    kafka_bootstrap_servers: str
+    statement_uploads_topic: str
     engine: Engine
 
 
@@ -48,6 +50,10 @@ def load_settings() -> Settings:
         seaweedfs_access_key=os.getenv("SEAWEEDFS_ACCESS_KEY", "expense_processor"),
         seaweedfs_secret_key=os.getenv(
             "SEAWEEDFS_SECRET_KEY", "expense_processor_local"
+        ),
+        kafka_bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092"),
+        statement_uploads_topic=os.getenv(
+            "STATEMENT_UPLOADS_TOPIC", "statement-uploads"
         ),
         engine=create_engine(database_url_from_env()),
     )
