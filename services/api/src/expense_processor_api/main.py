@@ -1,15 +1,32 @@
 """HTTP API entry point."""
 
+import asyncio
 import os
+from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .auth.router import router as auth_router
+from .uploads.outbox_scheduler import run_outbox_scheduler
 from .uploads.router import router as uploads_router
 
-app = FastAPI(title="Expense Processor API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    publisher_task = asyncio.create_task(run_outbox_scheduler())
+    try:
+        yield
+    finally:
+        publisher_task.cancel()
+        try:
+            await publisher_task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="Expense Processor API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
