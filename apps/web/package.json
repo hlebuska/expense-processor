@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@lucide/vue": "^1.84.0",
+    "@lucide/vue": "^1.86.0",
     "@tanstack/vue-query": "^5.108.4",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",

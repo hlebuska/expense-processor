@@ -3,14 +3,15 @@ import { computed, ref } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { authService } from '@/api/auth'
 import { isActiveUpload } from '@/lib/uploadStatus'
-import { Plus, UploadCloud } from '@lucide/vue'
+import { ChevronDown, Plus, UploadCloud } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { uploadService, type UploadResponse } from '@/api/upload'
-import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription } from 'reka-ui'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 const queryClient = useQueryClient()
 const listKey = ['uploads', authService.getEmail()] as const
@@ -25,6 +26,9 @@ const isDragging = ref(false)
 const isUploadDialogOpen = ref(false)
 const uploadError = ref('')
 const pendingFiles = ref<{ id: string; file_name: string }[]>([])
+const showFileName = ref(true)
+const showStatus = ref(true)
+const visibleColumnCount = computed(() => 1 + Number(showFileName.value) + Number(showStatus.value))
 
 async function uploadFiles(files: FileList | File[]) {
   uploadError.value = ''
@@ -90,37 +94,55 @@ function openUpload(uploadId: string) {
         </div>
         <Button @click="isUploadDialogOpen = true"><Plus class="size-4" /> Upload</Button>
       </div>
+      <div class="mb-3 flex justify-end">
+        <DropdownMenu>
+          <DropdownMenuTrigger class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            Columns <ChevronDown class="size-4" />
+          </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" :side-offset="4" class="min-w-44">
+              <DropdownMenuCheckboxItem v-model="showFileName">
+                File name
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem :model-value="true" disabled>
+                Upload ID
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem v-model="showStatus">
+                Status
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <div class="overflow-hidden rounded-md border">
         <Table>
           <TableHeader class="bg-muted">
             <TableRow>
-              <TableHead>File name</TableHead>
               <TableHead>Upload ID</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead v-if="showFileName">File name</TableHead>
+              <TableHead v-if="showStatus">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             <template v-if="isLoading">
               <TableRow v-for="row in 4" :key="row">
-                <TableCell><Skeleton class="h-4 w-40" /></TableCell>
                 <TableCell><Skeleton class="h-4 w-56 max-w-full" /></TableCell>
-                <TableCell><Skeleton class="h-6 w-24 rounded-full" /></TableCell>
+                <TableCell v-if="showFileName"><Skeleton class="h-4 w-40" /></TableCell>
+                <TableCell v-if="showStatus"><Skeleton class="h-6 w-24 rounded-full" /></TableCell>
               </TableRow>
             </template>
             <TableRow v-else-if="listError">
-              <TableCell colspan="3" class="h-24 text-center text-destructive" role="alert">{{ listError.message }}</TableCell>
+              <TableCell :colspan="visibleColumnCount" class="h-24 text-center text-destructive" role="alert">{{ listError.message }}</TableCell>
             </TableRow>
             <TableRow v-else-if="uploads.length === 0 && pendingFiles.length === 0">
-              <TableCell colspan="3" class="h-24 text-center text-muted-foreground">No uploads yet.</TableCell>
+              <TableCell :colspan="visibleColumnCount" class="h-24 text-center text-muted-foreground">No uploads yet.</TableCell>
             </TableRow>
             <TableRow v-for="upload in uploads" :key="upload.upload_id" class="cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="link" tabindex="0" @click="openUpload(upload.upload_id)" @keydown.enter="openUpload(upload.upload_id)" @keydown.space.prevent="openUpload(upload.upload_id)">
               <TableCell>
-                <span class="block truncate font-medium">{{ upload.file_name }}</span>
-              </TableCell>
-              <TableCell>
                 <span class="block truncate font-mono text-xs text-muted-foreground">{{ upload.upload_id }}</span>
               </TableCell>
-              <TableCell>
+              <TableCell v-if="showFileName">
+                <span class="block truncate font-medium">{{ upload.file_name }}</span>
+              </TableCell>
+              <TableCell v-if="showStatus">
                 <Badge
                   :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['awaiting_queue', 'queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'"
                   class="gap-1.5 px-2.5 py-1 font-bold"
@@ -131,9 +153,9 @@ function openUpload(uploadId: string) {
               </TableCell>
             </TableRow>
             <TableRow v-for="pending in pendingFiles" :key="pending.id">
-              <TableCell class="text-muted-foreground">{{ pending.file_name }}</TableCell>
               <TableCell class="text-muted-foreground">Uploading…</TableCell>
-              <TableCell>
+              <TableCell v-if="showFileName" class="text-muted-foreground">{{ pending.file_name }}</TableCell>
+              <TableCell v-if="showStatus">
                 <Badge variant="secondary" class="gap-1.5 px-2.5 py-1 font-bold">
                   <span class="size-1.5 rounded-full bg-current" />
                   Uploading
@@ -144,10 +166,8 @@ function openUpload(uploadId: string) {
         </Table>
       </div>
     </div>
-    <DialogRoot v-model:open="isUploadDialogOpen">
-      <DialogPortal>
-        <DialogOverlay class="fixed inset-0 z-50 bg-black/50" />
-        <DialogContent class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-6 shadow-lg focus:outline-none">
+    <Dialog v-model:open="isUploadDialogOpen">
+        <DialogContent class="max-w-lg rounded-lg border bg-background p-6 shadow-lg">
           <DialogTitle class="text-lg font-semibold">Upload statements</DialogTitle>
           <DialogDescription class="mt-1 text-sm text-muted-foreground">Choose PDF files to add to your uploads.</DialogDescription>
           <label class="group mt-6 flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-muted-foreground/30 px-5 text-center transition-colors hover:border-foreground/40 hover:bg-muted/50" :class="{ 'border-foreground/60 bg-muted/70': isDragging }" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="onDrop">
@@ -159,7 +179,6 @@ function openUpload(uploadId: string) {
             <span v-if="uploadError" class="mt-3 text-xs text-destructive" role="alert">{{ uploadError }}</span>
           </label>
         </DialogContent>
-      </DialogPortal>
-    </DialogRoot>
+    </Dialog>
   </section>
 </template>
