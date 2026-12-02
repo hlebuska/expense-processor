@@ -83,7 +83,7 @@ function openUpload(uploadId: string) {
 
 <template>
   <section class="min-h-[calc(100svh-3.5rem)] bg-background">
-    <div class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" class="mb-5 text-sm text-muted-foreground">
         <span aria-current="page" class="text-foreground">Uploads</span>
       </nav>
@@ -96,7 +96,7 @@ function openUpload(uploadId: string) {
       </div>
       <div class="mb-3 flex justify-end">
         <DropdownMenu>
-          <DropdownMenuTrigger class="inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <DropdownMenuTrigger class="inline-flex h-8 items-center gap-2 rounded-md border bg-white px-3 text-sm font-medium text-black shadow-none outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-ring">
             Columns <ChevronDown class="size-4" />
           </DropdownMenuTrigger>
             <DropdownMenuContent align="end" :side-offset="4" class="min-w-44">
@@ -112,9 +112,9 @@ function openUpload(uploadId: string) {
             </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div class="overflow-hidden rounded-md border">
+      <div class="relative z-10 overflow-hidden rounded-md border bg-white">
         <Table>
-          <TableHeader class="bg-muted">
+          <TableHeader class="bg-white">
             <TableRow>
               <TableHead>Upload ID</TableHead>
               <TableHead v-if="showFileName">File name</TableHead>

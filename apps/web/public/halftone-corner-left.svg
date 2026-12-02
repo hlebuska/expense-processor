@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="2.67" cy="2.67" r="1.53" fill="#000"/>
+    </pattern>
+    <radialGradient id="fade" cx="0%" cy="100%" r="100%">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.48" stop-color="#fff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="soft-fade">
+      <rect width="640" height="640" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <rect width="640" height="640" fill="url(#dots)" mask="url(#soft-fade)"/>
+</svg>

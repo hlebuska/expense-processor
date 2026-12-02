@@ -129,6 +129,45 @@
     min-height: 100vh;
   }
 
+  #app {
+    position: relative;
+    z-index: 1;
+  }
+
+  #app::before,
+  #app::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    z-index: 0;
+    width: min(50vw, 40rem);
+    height: min(64vh, 40rem);
+    opacity: 0.06;
+    pointer-events: none;
+  }
+
+  #app::before {
+    left: 0;
+    background: url('/halftone-corner-left.svg') left bottom / contain no-repeat;
+  }
+
+  #app::after {
+    right: 0;
+    background: url('/halftone-corner.svg') right bottom / contain no-repeat;
+  }
+
+  @media (min-width: 48rem) {
+    #app::before {
+      left: 16.5rem;
+    }
+  }
+
+  .dark #app::before,
+  .dark #app::after {
+    filter: invert(1);
+    opacity: 0.04;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;

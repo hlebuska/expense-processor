@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter, RouterLink, RouterView } from 'vue-router'
-import { FileUp, HandCoins, LogOut, Moon, ReceiptText, Sun, Workflow } from '@lucide/vue'
+import { FileUp, HandCoins, LayoutGridCircles, LogOut, Moon, ReceiptText, Sun, Workflow } from '@lucide/vue'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -48,36 +48,48 @@ function signOut() {
       aria-label="Sidebar"
     >
       <RouterLink
-        :to="{ name: 'home' }"
-        class="flex h-14 items-center ml-2 gap-2 px-2 py-2"
+        :to="{ name: 'dashboard' }"
+        class="m-2 flex  items-center gap-2 rounded-lg -white px-3 py-0.5"
       >
-        <HandCoins :stroke-width="1.8" class=" size-7 shrink-0" />
-        <span class="text-base font-semibold tracking-tight">Expense Processor</span>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/90 text-white">
+          <HandCoins :stroke-width="1.5" class="size-6" />
+        </span>
+        <span class="text-base  tracking-tight">Expense Processor</span>
       </RouterLink>
+      <div class="h-px bg-border" aria-hidden="true" />
       <nav class="flex flex-col gap-1 p-2">
         <RouterLink
-          :to="{ name: 'upload-statements' }"
-          active-class="bg-muted-foreground/15"
+          :to="{ name: 'dashboard' }"
+          active-class="bg-white"
           aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
+        >
+          <LayoutGridCircles class="size-4" />
+          <span>Dashboard</span>
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'upload-statements' }"
+          active-class="bg-white"
+          aria-current="page"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <FileUp class="size-4" />
           <span>Upload Statements</span>
         </RouterLink>
         <RouterLink
           :to="{ name: 'processing' }"
-          active-class="bg-muted-foreground/15"
+          active-class="bg-white"
           aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <Workflow class="size-4" />
           <span>Processing</span>
         </RouterLink>
         <RouterLink
           :to="{ name: 'transactions' }"
-          active-class="bg-muted-foreground/15"
+          active-class="bg-white"
           aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-muted-foreground/10 hover:text-sidebar-accent-foreground"
+          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <ReceiptText class="size-4" />
           <span>Transactions</span>
@@ -85,7 +97,7 @@ function signOut() {
       </nav>
     </aside>
     <main class="flex min-w-0 flex-1 flex-col">
-      <header class="flex h-12 shrink-0 items-center justify-end border-b bg-background px-4 sm:px-6">
+      <header class="flex h-12 shrink-0 items-center justify-end bg-background px-4 sm:px-6">
         <DropdownMenuRoot>
           <DropdownMenuTrigger
             aria-label="Open account menu"

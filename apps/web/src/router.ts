@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginCard from '@/components/LoginCard.vue'
 import SignupCard from '@/components/SignupCard.vue'
 import AuthenticatedLayout from '@/components/AuthenticatedLayout.vue'
-import HomePage from '@/components/HomePage.vue'
+import DashboardPage from '@/components/DashboardPage.vue'
 import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
 import UploadDetailPage from '@/components/UploadDetailPage.vue'
 import TransactionsPage from '@/components/TransactionsPage.vue'
@@ -16,7 +16,8 @@ const router = createRouter({
       path: '/',
       component: AuthenticatedLayout,
       children: [
-        { path: '', name: 'home', component: HomePage },
+        { path: '', redirect: { name: 'dashboard' } },
+        { path: 'dashboard', name: 'dashboard', component: DashboardPage },
         { path: 'upload-statements', name: 'upload-statements', component: UploadStatementsPage },
         { path: 'processing', name: 'processing', component: ProcessingPage },
         { path: 'transactions', name: 'transactions', component: TransactionsPage },
@@ -37,7 +38,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   if (to.name?.toString().startsWith('auth-') && authService.getAccessToken()) {
-    return { name: 'home' }
+    return { name: 'dashboard' }
   }
 })
 
