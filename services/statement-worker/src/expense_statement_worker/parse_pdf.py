@@ -1,18 +1,12 @@
-"""Map supported bank transaction tables to a common JSON Lines format."""
-
 from __future__ import annotations
 
-import argparse
-import json
 import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
+from io import BytesIO
 
 import pdfplumber
 
-INPUT_DIR = Path(__file__).resolve().parents[2] / "input"
-OUTPUT_DIR = INPUT_DIR.parent / "output"
 OUTPUT_CURRENCY = "KZT"
 
 
@@ -96,7 +90,9 @@ def header_indexes(layout: str, header: list[str | None]) -> dict[str, int]:
     }
 
 
-def map_row(layout: str, indexes: dict[str, int], row: list[str | None]) -> dict | None:
+def map_row(
+    layout: str, indexes: dict[str, int], row: list[str | None]
+) -> dict[str, str] | None:
     def cell(name: str) -> str:
         index = indexes[name]
         return (row[index] or "").strip() if index < len(row) else ""
@@ -126,20 +122,13 @@ def map_row(layout: str, indexes: dict[str, int], row: list[str | None]) -> dict
     }
 
 
-def parse_pdf(filename: str) -> Path:
-    """Extract supported transaction tables and write one JSON object per row."""
-    if Path(filename).name != filename or Path(filename).suffix.lower() != ".pdf":
-        raise ValueError("Pass a PDF filename only, without a directory path.")
-
-    pdf_path = INPUT_DIR / filename
-    if not pdf_path.is_file():
-        raise FileNotFoundError(f"PDF not found: {pdf_path}")
-
+def parse_pdf(source: BytesIO) -> list[dict[str, str]]:
     records = []
+    has_supported_table = False
     previous_layout = None
     previous_columns = None
     previous_indexes = None
-    with pdfplumber.open(pdf_path) as pdf:
+    with pdfplumber.open(source) as pdf:
         for page in pdf.pages:
             tables = page.extract_tables() or []
             last_layout = None
@@ -158,6 +147,7 @@ def parse_pdf(filename: str) -> Path:
                     layout = transaction_layout(header)
                     if layout is None:
                         continue
+                    has_supported_table = True
                     indexes = header_indexes(layout, header)
                     start_index = header_index + 1
                     columns = len(header)
@@ -190,32 +180,6 @@ def parse_pdf(filename: str) -> Path:
             previous_layout = last_layout
             previous_columns = last_columns
 
-    OUTPUT_DIR.mkdir(exist_ok=True)
-    output_path = OUTPUT_DIR / pdf_path.with_suffix(".jsonl").name
-    output_path.write_text(
-        "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records),
-        encoding="utf-8",
-    )
-    return output_path
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Map supported statement rows to JSON Lines."
-    )
-    parser.add_argument(
-        "filenames",
-        nargs="+",
-        help="PDF filenames inside services/statement-worker/input",
-    )
-    args = parser.parse_args()
-
-    for filename in args.filenames:
-        try:
-            print(parse_pdf(filename))
-        except (OSError, ValueError) as exc:
-            parser.error(str(exc))
-
-
-if __name__ == "__main__":
-    main()
+    if not has_supported_table:
+        raise ValueError("The PDF does not contain a supported bank statement table.")
+    return records

@@ -12,7 +12,7 @@ COPY services/api/pyproject.toml services/api/pyproject.toml
 COPY services/api/src services/api/src
 COPY services/statement-worker/pyproject.toml services/statement-worker/pyproject.toml
 COPY services/statement-worker/src services/statement-worker/src
-RUN uv sync --package expense-processor-api --no-dev
+RUN uv sync --all-packages --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
 CMD ["expense-api"]

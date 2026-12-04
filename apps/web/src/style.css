@@ -142,7 +142,7 @@
     z-index: 0;
     width: min(50vw, 40rem);
     height: min(64vh, 40rem);
-    opacity: 0.06;
+    opacity: 0.08;
     pointer-events: none;
   }
 
@@ -165,7 +165,7 @@
   .dark #app::before,
   .dark #app::after {
     filter: invert(1);
-    opacity: 0.04;
+    opacity: 0.06;
   }
 
   button:not(:disabled),

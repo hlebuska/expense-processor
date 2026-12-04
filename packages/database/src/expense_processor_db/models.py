@@ -100,7 +100,6 @@ class Statement(Base):
     account_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("accounts.id"), index=True
     )
-    bank: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32), index=True)
     error: Mapped[str | None] = mapped_column(Text)
     uploaded_at: Mapped[datetime] = mapped_column(
@@ -173,7 +172,9 @@ class Transaction(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     statement_id: Mapped[UUID] = mapped_column(ForeignKey("statements.id"), index=True)
-    account_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"), index=True)
+    account_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("accounts.id"), index=True
+    )
     booked_at: Mapped[date] = mapped_column(Date, index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(19, 4))
     currency: Mapped[str] = mapped_column(String(3))

@@ -3,15 +3,14 @@ import { computed, ref } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { authService } from '@/api/auth'
 import { isActiveUpload } from '@/lib/uploadStatus'
-import { ChevronDown, Plus, UploadCloud } from '@lucide/vue'
+import { Plus, UploadCloud } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { uploadService, type UploadResponse } from '@/api/upload'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import DataTable from '@/components/DataTable.vue'
+import type { DataTableColumn, DataTableRow } from '@/components/dataTable'
 
 const queryClient = useQueryClient()
 const listKey = ['uploads', authService.getEmail()] as const
@@ -26,9 +25,25 @@ const isDragging = ref(false)
 const isUploadDialogOpen = ref(false)
 const uploadError = ref('')
 const pendingFiles = ref<{ id: string; file_name: string }[]>([])
-const showFileName = ref(true)
-const showStatus = ref(true)
-const visibleColumnCount = computed(() => 1 + Number(showFileName.value) + Number(showStatus.value))
+const tableColumns: DataTableColumn[] = [
+  { key: 'upload_id', label: 'Upload ID', type: 'text', hideable: false },
+  { key: 'file_name', label: 'File name', type: 'text' },
+  { key: 'status', label: 'Status', type: 'text' },
+]
+const tableRows = computed<DataTableRow[]>(() => [
+  ...uploads.value.map(upload => ({
+    row_id: upload.upload_id,
+    upload_id: upload.upload_id,
+    file_name: upload.file_name,
+    status: upload.status,
+  })),
+  ...pendingFiles.value.map(pending => ({
+    row_id: pending.id,
+    upload_id: 'Uploading…',
+    file_name: pending.file_name,
+    status: 'uploading',
+  })),
+])
 
 async function uploadFiles(files: FileList | File[]) {
   uploadError.value = ''
@@ -73,11 +88,15 @@ function onDrop(event: DragEvent) {
 
 function statusLabel(status: string) {
   if (status === 'awaiting_queue') return 'Waiting to be queued'
+  if (status === 'processing') return 'Processing'
+  if (status === 'processed') return 'Processed'
+  if (status === 'failed') return 'Failed'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
-function openUpload(uploadId: string) {
-  void router.push({ name: 'upload-detail', params: { uploadId } })
+function openUpload(row: DataTableRow) {
+  if (row.status === 'uploading' || typeof row.upload_id !== 'string') return
+  void router.push({ name: 'upload-detail', params: { uploadId: row.upload_id } })
 }
 </script>
 
@@ -94,77 +113,33 @@ function openUpload(uploadId: string) {
         </div>
         <Button @click="isUploadDialogOpen = true"><Plus class="size-4" /> Upload</Button>
       </div>
-      <div class="mb-3 flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger class="inline-flex h-8 items-center gap-2 rounded-md border bg-white px-3 text-sm font-medium text-black shadow-none outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-ring">
-            Columns <ChevronDown class="size-4" />
-          </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" :side-offset="4" class="min-w-44">
-              <DropdownMenuCheckboxItem v-model="showFileName">
-                File name
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem :model-value="true" disabled>
-                Upload ID
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem v-model="showStatus">
-                Status
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <div class="relative z-10 overflow-hidden rounded-md border bg-white">
-        <Table>
-          <TableHeader class="bg-white">
-            <TableRow>
-              <TableHead>Upload ID</TableHead>
-              <TableHead v-if="showFileName">File name</TableHead>
-              <TableHead v-if="showStatus">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <template v-if="isLoading">
-              <TableRow v-for="row in 4" :key="row">
-                <TableCell><Skeleton class="h-4 w-56 max-w-full" /></TableCell>
-                <TableCell v-if="showFileName"><Skeleton class="h-4 w-40" /></TableCell>
-                <TableCell v-if="showStatus"><Skeleton class="h-6 w-24 rounded-full" /></TableCell>
-              </TableRow>
-            </template>
-            <TableRow v-else-if="listError">
-              <TableCell :colspan="visibleColumnCount" class="h-24 text-center text-destructive" role="alert">{{ listError.message }}</TableCell>
-            </TableRow>
-            <TableRow v-else-if="uploads.length === 0 && pendingFiles.length === 0">
-              <TableCell :colspan="visibleColumnCount" class="h-24 text-center text-muted-foreground">No uploads yet.</TableCell>
-            </TableRow>
-            <TableRow v-for="upload in uploads" :key="upload.upload_id" class="cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="link" tabindex="0" @click="openUpload(upload.upload_id)" @keydown.enter="openUpload(upload.upload_id)" @keydown.space.prevent="openUpload(upload.upload_id)">
-              <TableCell>
-                <span class="block truncate font-mono text-xs text-muted-foreground">{{ upload.upload_id }}</span>
-              </TableCell>
-              <TableCell v-if="showFileName">
-                <span class="block truncate font-medium">{{ upload.file_name }}</span>
-              </TableCell>
-              <TableCell v-if="showStatus">
-                <Badge
-                  :variant="['processed', 'complete', 'completed'].includes(upload.status.toLowerCase()) ? 'success' : ['awaiting_queue', 'queued', 'processing', 'uploading'].includes(upload.status.toLowerCase()) ? 'secondary' : 'destructive'"
-                  class="gap-1.5 px-2.5 py-1 font-bold"
-                >
-                  <span class="size-1.5 rounded-full bg-current" />
-                  {{ statusLabel(upload.status) }}
-                </Badge>
-              </TableCell>
-            </TableRow>
-            <TableRow v-for="pending in pendingFiles" :key="pending.id">
-              <TableCell class="text-muted-foreground">Uploading…</TableCell>
-              <TableCell v-if="showFileName" class="text-muted-foreground">{{ pending.file_name }}</TableCell>
-              <TableCell v-if="showStatus">
-                <Badge variant="secondary" class="gap-1.5 px-2.5 py-1 font-bold">
-                  <span class="size-1.5 rounded-full bg-current" />
-                  Uploading
-                </Badge>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        :columns="tableColumns"
+        :rows="tableRows"
+        row-key="row_id"
+        :loading="isLoading"
+        :error="listError?.message ?? null"
+        empty-text="No uploads yet."
+        searchable
+        selectable
+        @row-click="openUpload"
+      >
+        <template #cell-upload_id="{ row }">
+          <span class="block truncate font-mono text-xs text-muted-foreground">{{ row.upload_id }}</span>
+        </template>
+        <template #cell-file_name="{ row }">
+          <span class="block truncate font-medium">{{ row.file_name }}</span>
+        </template>
+        <template #cell-status="{ row }">
+          <Badge
+            :variant="['processed', 'complete', 'completed'].includes(String(row.status).toLowerCase()) ? 'success' : ['awaiting_queue', 'queued', 'processing', 'uploading'].includes(String(row.status).toLowerCase()) ? 'secondary' : 'destructive'"
+            class="gap-1.5 px-2.5 py-1 font-bold"
+          >
+            <span class="size-1.5 rounded-full bg-current" />
+            {{ statusLabel(String(row.status)) }}
+          </Badge>
+        </template>
+      </DataTable>
     </div>
     <Dialog v-model:open="isUploadDialogOpen">
         <DialogContent class="max-w-lg rounded-lg border bg-background p-6 shadow-lg">

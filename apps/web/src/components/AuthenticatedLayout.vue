@@ -50,15 +50,6 @@ function signOut() {
 
 <template>
   <div class="flex min-h-svh bg-muted text-foreground">
-    <svg class="absolute size-0" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="sidebar-icon-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#ec4899" />
-          <stop offset="52%" stop-color="#c084fc" />
-          <stop offset="100%" stop-color="#8b5cf6" />
-        </linearGradient>
-      </defs>
-    </svg>
     <aside
       data-slot="sidebar"
       class="hidden w-64 shrink-0 border-r bg-muted text-sidebar-foreground md:block"
@@ -157,15 +148,6 @@ function signOut() {
 
 <style>
 .sidebar-link[aria-current='page'] {
-  background: color-mix(in oklch, #a855f7 10%, transparent);
-  color: #9333ea;
-}
-
-.dark .sidebar-link[aria-current='page'] {
-  color: #d8b4fe;
-}
-
-.sidebar-link[aria-current='page'] svg {
-  stroke: url('#sidebar-icon-gradient');
+  background: rgb(255 255 255 / 60%);
 }
 </style>

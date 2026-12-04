@@ -536,6 +536,7 @@ name = "expense-statement-worker"
 version = "0.1.0"
 source = { editable = "services/statement-worker" }
 dependencies = [
+    { name = "boto3" },
     { name = "confluent-kafka" },
     { name = "expense-processor-contracts" },
     { name = "expense-processor-db" },
@@ -544,6 +545,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "boto3", specifier = ">=1.44.13,<2.0" },
     { name = "confluent-kafka", specifier = ">=2.13,<3" },
     { name = "expense-processor-contracts", editable = "packages/contracts" },
     { name = "expense-processor-db", editable = "packages/database" },

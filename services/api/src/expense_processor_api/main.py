@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .auth.router import router as auth_router
+from .transactions.router import router as transactions_router
 from .uploads.outbox_scheduler import run_outbox_scheduler
 from .uploads.router import router as uploads_router
 
@@ -42,6 +43,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(uploads_router)
+app.include_router(transactions_router)
 
 
 @app.get("/health")

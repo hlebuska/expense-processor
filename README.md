@@ -4,24 +4,26 @@ Python application monorepo for the bank statement pipeline. One API handles HTT
 
 ## Local setup
 
-Install `uv`, then sync the workspace and start storage and PostgreSQL:
+Install `uv`, then sync the workspace and start the local dependencies:
 
 ```sh
 test -f .env || cp .env.example .env
 uv sync --all-packages
-docker compose up -d postgres seaweedfs
+docker compose up -d postgres seaweedfs kafka
 ```
 
 Set `JWT_SECRET` in `.env` to a random value before starting the API (for example, generate one with `openssl rand -base64 32`).
 
-Apply the database migration, then start the API:
+Apply the database migrations, then build and start the API and worker:
 
 ```sh
 uv run --package expense-processor-db alembic -c packages/database/alembic.ini upgrade head
-docker compose up -d --build api
+docker compose up -d --build api statement-worker
 ```
 
-The API is available at `http://localhost:8000`. Upload endpoints require the bearer access token returned by `/auth/login` or `/auth/register`; upload status is visible only to its owner. The API stores uploaded PDFs in SeaweedFS and records each upload as `awaiting_queue` in PostgreSQL, then marks it `queued` once Kafka acknowledges its event. The parser worker and queue consumption are not implemented yet.
+The API is available at `http://localhost:8000`. Upload endpoints require the bearer access token returned by `/auth/login` or `/auth/register`; upload status is visible only to its owner. The API stores uploaded PDFs in SeaweedFS and records each upload as `awaiting_queue` in PostgreSQL, then marks it `queued` once Kafka acknowledges its event. The background `statement-worker` makes one import attempt per delivery, downloading and parsing the PDF in memory and storing its transactions. It marks failed downloads and parses as failed and sends those events and malformed messages to `statement-uploads-dlq`. The worker commits the Kafka offset after saving the transactions or successfully publishing to the dead-letter topic. Already processed uploads are skipped on redelivery.
+
+The parser currently recognizes Alatau, Kaspi, and Freedom statements. Transactions are initially saved without an account link because upload does not yet collect account details; `account_id` can be linked later.
 
 The API allows the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ALLOWED_ORIGINS` in `.env` to a comma-separated list of exact frontend origins when deploying. The frontend reads its API URL from `apps/web/.env` (`VITE_API_BASE_URL`); copy `apps/web/.env.example` to get started.
 
@@ -39,20 +41,9 @@ It uses shadcn-vue, Tailwind CSS, and the theme tokens in `apps/web/src/style.cs
 
 Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
 
-The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement once user and bank details are available.
+The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement when the worker saves the outcome.
 
 Upload a PDF with `curl -H "Authorization: Bearer $ACCESS_TOKEN" -F "file=@statement.pdf" http://localhost:8000/uploads`. The response contains an `upload_id` and the current upload status. Check it at `/uploads/{upload_id}` with the same bearer token.
-
-## PDF parser
-
-Drop a PDF into `services/statement-worker/input/`, then pass its filename to the parser:
-
-```sh
-uv sync --all-packages
-uv run --package expense-statement-worker parse-statement "statement.pdf" "gold_statement.pdf" "Выписка.pdf"
-```
-
-The parser maps recognized Alatau, Kaspi, and Freedom transaction tables to JSON Lines files in `services/statement-worker/output/`. Each line is a transaction object with `transaction_datetime`, signed `amount`, `currency` (currently hardcoded to `KZT`), `operation_type`, and `details`. Running it again replaces the output file. Git ignores the input PDFs and generated reports.
 
 ## Python type checking
 

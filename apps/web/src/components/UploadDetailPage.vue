@@ -17,6 +17,9 @@ const { data: upload, error, isLoading } = useQuery({
 
 function statusLabel(status: string) {
   if (status === 'awaiting_queue') return 'Waiting to be queued'
+  if (status === 'processing') return 'Processing'
+  if (status === 'processed') return 'Processed'
+  if (status === 'failed') return 'Failed'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 </script>
