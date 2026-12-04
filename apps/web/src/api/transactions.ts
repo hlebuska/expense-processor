@@ -43,10 +43,16 @@ export class TransactionService {
     return response
   }
 
-  async getTransactions(limit = 100): Promise<TransactionResponse[]> {
-    const response = await this.authenticatedRequest(
-      `${API_BASE_URL}/transactions?limit=${encodeURIComponent(limit)}`,
-    )
+  getTransactions(limit = 100) {
+    return this.get<TransactionResponse[]>(`?limit=${encodeURIComponent(limit)}`)
+  }
+
+  getTransaction(id: string) {
+    return this.get<TransactionResponse>(`/${encodeURIComponent(id)}`)
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    const response = await this.authenticatedRequest(`${API_BASE_URL}/transactions${path}`)
 
     if (!response.ok) {
       const errorBody: unknown = await response.json().catch(() => null)
@@ -60,7 +66,7 @@ export class TransactionService {
       throw new TransactionApiError(message || 'Could not load transactions.', response.status)
     }
 
-    return response.json() as Promise<TransactionResponse[]>
+    return response.json() as Promise<T>
   }
 }
 

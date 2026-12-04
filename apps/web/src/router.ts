@@ -5,6 +5,7 @@ import AuthenticatedLayout from '@/components/AuthenticatedLayout.vue'
 import DashboardPage from '@/components/DashboardPage.vue'
 import UploadStatementsPage from '@/components/UploadStatementsPage.vue'
 import UploadDetailPage from '@/components/UploadDetailPage.vue'
+import TransactionDetailPage from '@/components/TransactionDetailPage.vue'
 import TransactionsPage from '@/components/TransactionsPage.vue'
 import ProcessingPage from '@/components/ProcessingPage.vue'
 import { authService } from '@/api/auth'
@@ -21,6 +22,7 @@ const router = createRouter({
         { path: 'uploads', name: 'upload-statements', component: UploadStatementsPage },
         { path: 'processing', name: 'processing', component: ProcessingPage },
         { path: 'transactions', name: 'transactions', component: TransactionsPage },
+        { path: 'transactions/:transactionId', name: 'transaction-detail', component: TransactionDetailPage },
         { path: 'uploads/:uploadId', name: 'upload-detail', component: UploadDetailPage },
       ],
     },

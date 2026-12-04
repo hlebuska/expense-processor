@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Link as LinkIcon } from '@lucide/vue'
-import { RouterLink } from 'vue-router'
+import { formatDate } from '@/lib/transactionFormat'
+import TransactionAmount from '@/components/TransactionAmount.vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { authService } from '@/api/auth'
 import { transactionService } from '@/api/transactions'
 import DataTable from '@/components/DataTable.vue'
 import type { DataTableColumn, DataTableRow } from '@/components/dataTable'
 
+const router = useRouter()
 const owner = authService.getEmail()
 const { data, error, isLoading } = useQuery({
   queryKey: ['transactions', owner],
@@ -29,17 +32,6 @@ const rows = computed<DataTableRow[]>(() => (data.value ?? []).map(transaction =
   upload_id: transaction.upload_id,
   amount: transaction.amount,
 })))
-
-function formatDate(value: string) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString()
-}
-
-const amountFormat = new Intl.NumberFormat(undefined, {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-})
 </script>
 
 <template>
@@ -60,6 +52,8 @@ const amountFormat = new Intl.NumberFormat(undefined, {
         :error="error?.message ?? null"
         empty-text="No transactions yet. Processed statement transactions will appear here."
         searchable
+        selectable
+        @row-click="row => router.push({ name: 'transaction-detail', params: { transactionId: String(row.transaction_id) } })"
       >
         <template #cell-booked_at="{ row }">
           {{ formatDate(String(row.booked_at)) }}
@@ -72,6 +66,8 @@ const amountFormat = new Intl.NumberFormat(undefined, {
             v-if="row.upload_id"
             :to="{ name: 'upload-detail', params: { uploadId: row.upload_id } }"
             class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline focus-visible:underline"
+            @click.stop
+            @keydown.space.stop
             @keydown.enter.stop
           >
             {{ row.statement_name }}
@@ -80,12 +76,7 @@ const amountFormat = new Intl.NumberFormat(undefined, {
           <span v-else>{{ row.statement_name }}</span>
         </template>
         <template #cell-amount="{ row }">
-          <span
-            class="block text-right font-medium tabular-nums"
-            :class="{ 'text-green-700': Number(row.amount) > 0, 'text-red-700': Number(row.amount) < 0 }"
-          >
-            {{ amountFormat.format(Number(row.amount)) }}
-          </span>
+          <TransactionAmount :amount="Number(row.amount)" class="block text-right" />
         </template>
       </DataTable>
     </div>

@@ -8,26 +8,39 @@ from ..config import settings
 from .models import TransactionResponse
 
 
-def list_transactions(user_id: UUID, limit: int = 100) -> list[TransactionResponse]:
-    with Session(settings.engine) as session:
-        rows = session.execute(
-            select(Transaction, Statement.upload_id, StatementUpload.file_name)
-            .join(Statement, Transaction.statement_id == Statement.id)
-            .outerjoin(Statement.upload)
-            .where(Statement.user_id == user_id)
-            .order_by(Transaction.booked_at.desc(), Transaction.created_at.desc())
-            .limit(limit)
+def _transactions_for_user(user_id: UUID):
+    return (
+        select(
+            Transaction.id.label("transaction_id"),
+            Transaction.statement_id,
+            StatementUpload.file_name.label("statement_name"),
+            Statement.upload_id,
+            Transaction.booked_at,
+            Transaction.amount,
+            Transaction.currency,
+            Transaction.description_raw.label("description"),
         )
+        .join(Statement, Transaction.statement_id == Statement.id)
+        .outerjoin(Statement.upload)
+        .where(Statement.user_id == user_id)
+    )
+
+
+def list_transactions(user_id: UUID, limit: int = 100) -> list[TransactionResponse]:
+    query = (
+        _transactions_for_user(user_id)
+        .order_by(Transaction.booked_at.desc(), Transaction.created_at.desc())
+        .limit(limit)
+    )
+    with Session(settings.engine) as session:
         return [
-            TransactionResponse(
-                transaction_id=transaction.id,
-                statement_id=transaction.statement_id,
-                statement_name=statement_name,
-                upload_id=upload_id,
-                booked_at=transaction.booked_at,
-                amount=transaction.amount,
-                currency=transaction.currency,
-                description=transaction.description_raw,
-            )
-            for transaction, upload_id, statement_name in rows
+            TransactionResponse.model_validate(row)
+            for row in session.execute(query).mappings()
         ]
+
+
+def find_transaction(transaction_id: UUID, user_id: UUID) -> TransactionResponse | None:
+    query = _transactions_for_user(user_id).where(Transaction.id == transaction_id)
+    with Session(settings.engine) as session:
+        row = session.execute(query).mappings().one_or_none()
+        return TransactionResponse.model_validate(row) if row is not None else None

@@ -39,6 +39,14 @@ npm run dev
 
 It uses shadcn-vue, Tailwind CSS, and the theme tokens in `apps/web/src/style.css`.
 
+### Table and detail pages
+
+Use a table for each collection. Clicking a row or pressing Enter or Space on a focused row opens the record at its own URL. Match the upload detail layout with a breadcrumb back to the collection, a heading that identifies the record, and a two-column **Attribute / Value** table.
+
+For example, a transaction row opens `/transactions/:transactionId`. Its statement filename links directly to `/uploads/:uploadId` from either the list or the detail page.
+
+### Statement storage
+
 Compose also runs SeaweedFS with a persistent volume. Its S3 endpoint is `http://localhost:8333` on the host and `http://seaweedfs:8333` inside Compose. Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in `.env` to replace the local defaults. Create the private bucket once with `printf 's3.bucket.create -name statements\n' | docker compose exec -T seaweedfs weed shell -master=localhost:9333 -filer=localhost:8888`.
 
 The `statement_uploads` row owns the SeaweedFS object key, hash, and queue status. `statements.upload_id` links a document to its statement when the worker saves the outcome.
