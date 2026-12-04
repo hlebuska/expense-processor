@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter, RouterLink, RouterView } from 'vue-router'
-import { FileUp, HandCoins, LayoutGridCircles, LogOut, Moon, ReceiptText, Sun, Workflow } from '@lucide/vue'
+import { useRoute, useRouter, RouterLink, RouterView } from 'vue-router'
+import { File as FileIcon, HandCoins, LayoutGridCircles, LogOut, Moon, ReceiptText, Sun, Workflow } from '@lucide/vue'
 import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
@@ -14,9 +14,17 @@ import {
 import { authService } from '@/api/auth'
 
 const router = useRouter()
+const route = useRoute()
 const email = computed(() => authService.getEmail() ?? '')
 const avatarLetter = computed(() => email.value.charAt(0).toUpperCase() || '?')
 const isDark = ref(false)
+
+function isSidebarLinkActive(name: string) {
+  if (name === 'upload-statements' && route.name === 'upload-detail') return true
+
+  const path = router.resolve({ name }).path
+  return route.path === path || route.path.startsWith(`${path}/`)
+}
 
 onMounted(() => {
   if (!authService.getAccessToken()) {
@@ -42,6 +50,15 @@ function signOut() {
 
 <template>
   <div class="flex min-h-svh bg-muted text-foreground">
+    <svg class="absolute size-0" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="sidebar-icon-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#ec4899" />
+          <stop offset="52%" stop-color="#c084fc" />
+          <stop offset="100%" stop-color="#8b5cf6" />
+        </linearGradient>
+      </defs>
+    </svg>
     <aside
       data-slot="sidebar"
       class="hidden w-64 shrink-0 border-r bg-muted text-sidebar-foreground md:block"
@@ -60,36 +77,32 @@ function signOut() {
       <nav class="flex flex-col gap-1 p-2">
         <RouterLink
           :to="{ name: 'dashboard' }"
-          active-class="bg-white"
-          aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
+          :aria-current="isSidebarLinkActive('dashboard') ? 'page' : undefined"
+          class="sidebar-link flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <LayoutGridCircles class="size-4" />
           <span>Dashboard</span>
         </RouterLink>
         <RouterLink
           :to="{ name: 'upload-statements' }"
-          active-class="bg-white"
-          aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
+          :aria-current="isSidebarLinkActive('upload-statements') ? 'page' : undefined"
+          class="sidebar-link flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
-          <FileUp class="size-4" />
+          <FileIcon class="size-4" />
           <span>Upload Statements</span>
         </RouterLink>
         <RouterLink
           :to="{ name: 'processing' }"
-          active-class="bg-white"
-          aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
+          :aria-current="isSidebarLinkActive('processing') ? 'page' : undefined"
+          class="sidebar-link flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <Workflow class="size-4" />
           <span>Processing</span>
         </RouterLink>
         <RouterLink
           :to="{ name: 'transactions' }"
-          active-class="bg-white"
-          aria-current="page"
-          class="flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
+          :aria-current="isSidebarLinkActive('transactions') ? 'page' : undefined"
+          class="sidebar-link flex h-[34px] items-center gap-2 rounded-lg px-3 text-sm font-normal transition-colors hover:bg-white/60 hover:text-sidebar-accent-foreground"
         >
           <ReceiptText class="size-4" />
           <span>Transactions</span>
@@ -141,3 +154,18 @@ function signOut() {
     </main>
   </div>
 </template>
+
+<style>
+.sidebar-link[aria-current='page'] {
+  background: color-mix(in oklch, #a855f7 10%, transparent);
+  color: #9333ea;
+}
+
+.dark .sidebar-link[aria-current='page'] {
+  color: #d8b4fe;
+}
+
+.sidebar-link[aria-current='page'] svg {
+  stroke: url('#sidebar-icon-gradient');
+}
+</style>

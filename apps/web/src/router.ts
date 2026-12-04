@@ -18,7 +18,7 @@ const router = createRouter({
       children: [
         { path: '', redirect: { name: 'dashboard' } },
         { path: 'dashboard', name: 'dashboard', component: DashboardPage },
-        { path: 'upload-statements', name: 'upload-statements', component: UploadStatementsPage },
+        { path: 'uploads', name: 'upload-statements', component: UploadStatementsPage },
         { path: 'processing', name: 'processing', component: ProcessingPage },
         { path: 'transactions', name: 'transactions', component: TransactionsPage },
         { path: 'uploads/:uploadId', name: 'upload-detail', component: UploadDetailPage },
