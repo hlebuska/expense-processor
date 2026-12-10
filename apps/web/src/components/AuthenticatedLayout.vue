@@ -52,7 +52,7 @@ function signOut() {
   <div class="flex min-h-svh bg-muted text-foreground">
     <aside
       data-slot="sidebar"
-      class="hidden w-64 shrink-0 border-r bg-muted text-sidebar-foreground md:block"
+      class="sticky top-0 hidden h-dvh w-64 shrink-0 self-start overflow-y-auto border-r bg-muted text-sidebar-foreground md:block"
       aria-label="Sidebar"
     >
       <RouterLink
