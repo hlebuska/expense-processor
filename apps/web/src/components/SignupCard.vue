@@ -65,7 +65,7 @@ async function handleSubmit() {
         password: password.value,
         base_currency: currency.value,
       })
-      await router.push({ name: 'home' })
+      await router.push({ name: 'dashboard' })
     } catch (error) {
       requestError.value = error instanceof AuthApiError
         ? error.message

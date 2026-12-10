@@ -52,7 +52,7 @@ async function handleSubmit() {
     isSubmitting.value = true
     try {
       await authService.login({ email: email.value.trim(), password: password.value })
-      await router.push({ name: 'home' })
+      await router.push({ name: 'dashboard' })
     } catch (error) {
       requestError.value = error instanceof AuthApiError
         ? error.message

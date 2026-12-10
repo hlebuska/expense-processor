@@ -20,7 +20,7 @@ const { data, error, isLoading } = useQuery({
 const columns: DataTableColumn[] = [
   { key: 'booked_at', label: 'Date', type: 'date' },
   { key: 'amount', label: 'Amount', type: 'number' },
-  { key: 'description', label: 'Description', type: 'text' },
+  { key: 'description', label: 'Description', type: 'text', width: '35%' },
   { key: 'statement_name', label: 'Statement', type: 'text' },
 ]
 
@@ -59,7 +59,7 @@ const rows = computed<DataTableRow[]>(() => (data.value ?? []).map(transaction =
           {{ formatDate(String(row.booked_at)) }}
         </template>
         <template #cell-description="{ row }">
-          <span class="block max-w-xl truncate">{{ row.description }}</span>
+          <span class="block w-0 min-w-full truncate">{{ row.description }}</span>
         </template>
         <template #cell-statement_name="{ row }">
           <RouterLink

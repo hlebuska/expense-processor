@@ -123,7 +123,7 @@ const emit = defineEmits<{
     <Table>
       <TableHeader class="bg-white">
         <TableRow>
-          <TableHead v-for="column in visibleColumns" :key="column.key">
+          <TableHead v-for="column in visibleColumns" :key="column.key" :style="{ width: column.width }">
             {{ column.label }}
           </TableHead>
         </TableRow>

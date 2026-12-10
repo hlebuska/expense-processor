@@ -31,17 +31,17 @@ const tableColumns: DataTableColumn[] = [
   { key: 'status', label: 'Status', type: 'text' },
 ]
 const tableRows = computed<DataTableRow[]>(() => [
-  ...uploads.value.map(upload => ({
-    row_id: upload.upload_id,
-    upload_id: upload.upload_id,
-    file_name: upload.file_name,
-    status: upload.status,
-  })),
   ...pendingFiles.value.map(pending => ({
     row_id: pending.id,
     upload_id: 'Uploading…',
     file_name: pending.file_name,
     status: 'uploading',
+  })),
+  ...uploads.value.map(upload => ({
+    row_id: upload.upload_id,
+    upload_id: upload.upload_id,
+    file_name: upload.file_name,
+    status: upload.status,
   })),
 ])
 
@@ -55,7 +55,7 @@ async function uploadFiles(files: FileList | File[]) {
     }
 
     const pending = { id: `${Date.now()}-${Math.random()}`, file_name: file.name }
-    pendingFiles.value.push(pending)
+    pendingFiles.value.unshift(pending)
 
     try {
       const upload = await uploadService.uploadStatement(file)
